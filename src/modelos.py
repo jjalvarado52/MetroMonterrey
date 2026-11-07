@@ -21,7 +21,7 @@ class Estacion:
     def __repr__(self) -> str:
         return f"Estacion({self.id_nodo}: {self.nombre} [{self.id_linea}])"
 
-    def añadir_conexion(self, destino: 'Estacion', tiempo_segundos: float, es_transbordo: bool):
+    def agregar_conexion(self, destino: 'Estacion', tiempo_segundos: float, es_transbordo: bool):
         self.conexiones.append(Conexion(destino, tiempo_segundos, es_transbordo))
 
     def __eq__(self, other: object) -> bool:
@@ -43,12 +43,13 @@ class RedMetro:
         # Clave id_nodo entero
         self.lineas: dict[int, Linea] = {}
         self.estaciones: dict[int, Estacion] = {}
-        # TODO: Implementar la carga de datos desde un archivo JSON, creando los objetos Linea y Estacion (con adyacencias) correspondientes y agregándolos a los diccionarios.
-        def desde_json(self, ruta_archivo):
-            ...
+        self.desde_json(ruta_archivo)
 
-        desde_json(self, ruta_archivo)
-
+    # TODO: Implementar la carga de datos desde un archivo JSON, creando los objetos Linea y Estacion (con adyacencias)
+    # correspondientes y agregándolos a los diccionarios.
+    def desde_json(self, ruta_archivo):
+        ...
+    
     def agregar_linea(self, linea: Linea):
         self.lineas[linea.id_linea] = linea
 
