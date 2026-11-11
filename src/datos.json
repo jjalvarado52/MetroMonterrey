@@ -1,0 +1,479 @@
+{
+    "lineas": [
+        {
+            "numero": 1,
+            "color": "amarillo"
+        },
+        {
+            "numero": 2,
+            "color": "verde"
+        },
+        {
+            "numero": 3,
+            "color": "rojo"
+        }
+    ],
+
+
+    "estaciones": [
+        {
+            "nombre": "Talleres",
+            "lineas": [
+                1
+            ],
+            "conexion": [
+                "San Bernabé"
+            ],
+            "latitud": 25.75564228186014,
+            "longitud": -100.3558065865068
+        },
+        {
+            "nombre": "San Bernabé",
+            "lineas": [
+                1
+            ],
+            "conexion": [
+                "Talleres",
+                "Unidad Modelo"
+            ],
+            "latitud": 25.7487090796683,
+            "longitud": -100.36125634657607
+        },
+        {
+            "nombre": "Unidad Modelo",
+            "lineas": [
+                1
+            ],
+            "conexion": [
+                "San Bernabé",
+                "Aztlán"
+            ],
+            "latitud": 25.742039710193254,
+            "longitud": -100.35484702143883
+        },
+        {
+            "nombre": "Aztlán",
+            "lineas": [
+                1
+            ],
+            "conexion": [
+                "Unidad Modelo",
+                "Penitenciaría"
+            ],
+            "latitud": 25.732306797806505,
+            "longitud": -100.34691434842524
+        },
+        {
+            "nombre": "Penitenciaría",
+            "lineas": [
+                1
+            ],
+            "conexion": [
+                "Aztlán",
+                "Alfonso Reyes"
+            ],
+            "latitud": 25.723505115278208,
+            "longitud": -100.34224242143884
+        },
+        {
+            "nombre": "Alfonso Reyes",
+            "lineas": [
+                1
+            ],
+            "conexion": [
+                "Penitenciaría",
+                "Mitras"
+            ],
+            "latitud": 25.715460219273158,
+            "longitud": -100.34248672628662
+        },
+        {
+            "nombre": "Mitras",
+            "lineas": [
+                1
+            ],
+            "conexion": [
+                "Alfonso Reyes",
+                "Simón Bolívar"
+            ],
+            "latitud": 25.706203074270945,
+            "longitud": -100.34203510424726
+        },
+        {
+            "nombre": "Simón Bolívar",
+            "lineas": [
+                1
+            ],
+            "conexion": [
+                "Mitras",
+                "Hospital"
+            ],
+            "latitud": 25.698892746440002,
+            "longitud": -100.34318667116439
+        },
+        {
+            "nombre": "Hospital",
+            "lineas": [
+                1
+            ],
+            "conexion": [
+                "Simón Bolívar",
+                "Edison"
+            ],
+            "latitud": 25.692068886034484,
+            "longitud": -100.34404851349319
+        },
+        {
+            "nombre": "Edison",
+            "lineas": [
+                1
+            ],
+            "conexion": [
+                "Hospital",
+                "Central"
+            ],
+            "latitud": 25.687015691366902,
+            "longitud": -100.3336292711644
+        },
+        {
+            "nombre": "Central",
+            "lineas": [
+                1
+            ],
+            "conexion": [
+                "Edison",
+                "Cuauhtémoc"
+            ],
+            "latitud": 25.687111359830354,
+            "longitud": -100.32406893678123
+        },
+        {
+            "nombre": "Cuauhtémoc",
+            "lineas": [
+                1,
+                2
+            ],
+            "conexion": [
+                "Central",
+                "Félix U. Gómez",
+                "General Anaya",
+                "Alameda"
+            ],
+            "latitud": 25.68634614700825,
+            "longitud": -100.31685871349319
+        },
+        {
+            "nombre": "Del Golfo",
+            "lineas": [
+                1
+            ],
+            "conexion": [
+                "Cuauhtémoc",
+                "Félix U. Gómez"
+            ],
+            "latitud": 25.685183593299975,
+            "longitud": -100.30642241164402
+        },
+        {
+            "nombre": "Félix U. Gómez",
+            "lineas": [
+                1,
+                3
+            ],
+            "conexion": [
+                "Del Golfo",
+                "Arena Monterrey",
+                "Metalúrgicos",
+                "Colonia Obrera"
+            ],
+            "latitud": 25.684157069604485,
+            "longitud": -100.29654317911002
+        },
+        {
+            "nombre": "Arena Monterrey",
+            "lineas": [
+                1
+            ],
+            "conexion": [
+                "Félix U. Gómez",
+                "Y Griega"
+            ],
+            "latitud": 25.683853650570857,
+            "longitud": -100.28808541349319
+        },
+        {
+            "nombre": "Y Griega",
+            "lineas": [
+                1
+            ],
+            "conexion": [
+                "Arena Monterrey",
+                "Eloy Cavazos"
+            ],
+            "latitud": 25.683248602466954,
+            "longitud": -100.27946314874269
+        },
+        {
+            "nombre": "Eloy Cavazos",
+            "lineas": [
+                1
+            ],
+            "conexion": [
+                "Y Griega",
+                "Lerdo de Tejeda"
+            ],
+            "latitud": 25.680243475003603,
+            "longitud": -100.2642806865068
+        },
+        {
+            "nombre": "Lerdo de Tejeda",
+            "lineas": [
+                1
+            ],
+            "conexion": [
+                "Eloy Cavazos",
+                "Exposición"
+            ],
+            "latitud": 25.680002075336592,
+            "longitud": -100.25226538650679
+        },
+        {
+            "nombre": "Exposición",
+            "lineas": [
+                1
+            ],
+            "conexion": [
+                "Lerdo de Tejeda"
+            ],
+            "latitud": 25.6796893141086,
+            "longitud": -100.245311511644
+        },
+        {
+            "nombre": "Sendero",
+            "lineas": [
+                2
+            ],
+            "conexion": [
+                "Santiago Tapia"
+            ],
+            "latitud": 25.76874348235098,
+            "longitud": -100.29281503169979
+        },
+        {
+            "nombre": "Santiago Tapia",
+            "lineas": [
+                2
+            ],
+            "conexion": [
+                "Sendero",
+                "San Nicolás"
+            ],
+            "latitud": 25.759635278701076,
+            "longitud": -100.29559598465761
+        },
+        {
+            "nombre": "San Nicolás",
+            "lineas": [
+                2
+            ],
+            "conexion": [
+                "Santiago Tapia",
+                "Anáhuac"
+            ],
+            "latitud": 25.752877564346328,
+            "longitud": -100.29806535767119
+        },
+        {
+            "nombre": "Anáhuac",
+            "lineas": [
+                2
+            ],
+            "conexion": [
+                "San Nicolás",
+                "Universidad"
+            ],
+            "latitud": 25.740075799587697,
+            "longitud": -100.30264258650678
+        },
+        {
+            "nombre": "Universidad",
+            "lineas": [
+                2
+            ],
+            "conexion": [
+                "Anáhuac",
+                "Niños Héroes"
+            ],
+            "latitud": 25.72450059655459,
+            "longitud": -100.3081924288356
+        },
+        {
+            "nombre": "Niños Héroes",
+            "lineas": [
+                2
+            ],
+            "conexion": [
+                "Universidad",
+                "Regina"
+            ],
+            "latitud": 25.71699762460752,
+            "longitud": -100.31091907218111
+        },
+        {
+            "nombre": "Regina",
+            "lineas": [
+                2
+            ],
+            "conexion": [
+                "Niños Héroes",
+                "General Anaya"
+            ],
+            "latitud": 25.707912007588618,
+            "longitud": -100.31405033959004
+        },
+        {
+            "nombre": "General Anaya",
+            "lineas": [
+                2
+            ],
+            "conexion": [
+                "Regina",
+                "Cuauhtémoc"
+            ],
+            "latitud": 25.696829626486995,
+            "longitud": -100.31700850463025
+        },
+        {
+            "nombre": "Alameda",
+            "lineas": [
+                2
+            ],
+            "conexion": [
+                "Cuauhtémoc",
+                "Fundadores"
+            ],
+            "latitud": 25.677071326884892,
+            "longitud": -100.31831707600112
+        },
+        {
+            "nombre": "Fundadores",
+            "lineas": [
+                2
+            ],
+            "conexion": [
+                "Alameda",
+                "Padre Mier"
+            ],
+            "latitud": 25.672308148784897,
+            "longitud": -100.31883981534239
+        },
+        {
+            "nombre": "Padre Mier",
+            "lineas": [
+                2
+            ],
+            "conexion": [
+                "Fundadores",
+                "General I. Zaragoza"
+            ],
+            "latitud": 25.668630340108276,
+            "longitud": -100.31547162883558
+        },
+        {
+            "nombre": "General I. Zaragoza",
+            "lineas": [
+                2,
+                3
+            ],
+            "conexion": [
+                "Padre Mier",
+                "Santa Lucía"
+            ],
+            "latitud": 25.66775432987599,
+            "longitud": -100.31027995767118
+        },
+        {
+            "nombre": "Hospital Metropolitano",
+            "lineas": [
+                3
+            ],
+            "conexion": [
+                "Los Ángeles"
+            ],
+            "latitud": 25.713999332742294,
+            "longitud": -100.27332145767119
+        },
+        {
+            "nombre": "Los Ángeles",
+            "lineas": [
+                3
+            ],
+            "conexion": [
+                "Hospital Metropolitano",
+                "Ruiz Cortines"
+            ],
+            "latitud": 25.707199333847072,
+            "longitud": -100.28316999999998
+        },
+        {
+            "nombre": "Ruiz Cortines",
+            "lineas": [
+                3
+            ],
+            "conexion": [
+                "Los Ángeles",
+                "Colonia Moderna"
+            ],
+            "latitud": 25.70322473449272,
+            "longitud": -100.2888033288356
+        },
+        {
+            "nombre": "Colonia Moderna",
+            "lineas": [
+                3
+            ],
+            "conexion": [
+                "Ruiz Cortines",
+                "Metalúrgicos"
+            ],
+            "latitud": 25.700270499999995,
+            "longitud": -100.29287082883559
+        },
+        {
+            "nombre": "Metalúrgicos",
+            "lineas": [
+                3
+            ],
+            "conexion": [
+                "Colonia Moderna",
+                "Félix U. Gómez"
+            ],
+            "latitud": 25.689947358391723,
+            "longitud": -100.29613898650678
+        },
+        {
+            "nombre": "Colonia Obrera",
+            "lineas": [
+                3
+            ],
+            "conexion": [
+                "Félix U. Gómez",
+                "Santa Lucía"
+            ],
+            "latitud": 25.67838104777332,
+            "longitud": -100.29772694519644
+        },
+        {
+            "nombre": "Santa Lucía",
+            "lineas": [
+                3
+            ],
+            "conexion": [
+                "Colonia Obrera",
+                "General I. Zaragoza"
+            ],
+            "latitud": 25.671343147663226,
+            "longitud": -100.2986312476777
+        }
+    ]
+}
