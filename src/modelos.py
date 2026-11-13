@@ -4,6 +4,15 @@ from typing import Optional, Union
 import json
 
 @dataclass
+class TramoHorario:
+    hora_inicio: time
+    hora_fin: time
+    frecuencia_segundos: float
+
+    def contiene(self, hora:time)
+        return hora >= hora_inicio and hora <= hora_fin
+
+@dataclass
 class Linea:
     id_linea: int
     color: str 
@@ -46,7 +55,7 @@ class RedMetro:
         self.estaciones: dict[int, Estacion] = {}
         self.desde_json(ruta_archivo)
 
-    # falta tiene_ascensor y ver como implementamos los transbordos
+    # falta tiene_ascensor, frecuencias y ver como implementamos los transbordos
    def desde_json(self, ruta_archivo):
         with open(ruta_archivo) as f:
             datos = json.load(f)
