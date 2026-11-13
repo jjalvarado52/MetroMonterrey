@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Union
+import json
 
 @dataclass
 class Linea:
@@ -45,10 +46,29 @@ class RedMetro:
         self.estaciones: dict[int, Estacion] = {}
         self.desde_json(ruta_archivo)
 
-    # TODO: Implementar la carga de datos desde un archivo JSON, creando los objetos Linea y Estacion (con adyacencias)
-    # correspondientes y agregándolos a los diccionarios.
-    def desde_json(self, ruta_archivo):
-        ...
+    # falta tiene_ascensor y ver como implementamos los transbordos
+   def desde_json(self, ruta_archivo):
+        with open(ruta_archivo) as f:
+            datos = json.load(f)
+
+        for linea in datos['lineas']:
+            self.agregar_linea(Linea(linea['numero'], linea['color']))
+
+
+        for i in range(len(datos['estaciones'])):
+            datosEstacion = datos['estaciones'][i]
+            estacion = Estacion(i, datosEstacion['nombre'], datosEstacion['latitud'], datosEstacion['longitud'], 
+                                           datosEstacion['lineas'])
+            self.agregar_estacion(estacion)
+
+
+        # Añadir las conexiones
+        for i in range(len(datos['estaciones'])):
+            datosEstacion = datos['estaciones'][i]
+            for conexion in datosEstacion['conexion']:
+                self.estaciones[i].agregar_conexion(self.buscar_estacion(conexion))
+
+
     
     def agregar_linea(self, linea: Linea):
         self.lineas[linea.id_linea] = linea
@@ -59,3 +79,8 @@ class RedMetro:
     # Ponemos Optional por si no existe una estacion para dicho id_nodo
     def obtener_estacion(self, id_nodo: int) -> Optional[Estacion]:
         return self.estaciones.get(id_nodo)
+
+    def buscar_estacion(self, nombre: str) -> Optional[Estacion]:
+        for estacion in self.estaciones.values():
+            if estacion.nombre == nombre:
+                return estacion
