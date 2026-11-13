@@ -58,8 +58,8 @@ class Buscador_A_estrella:
         return ruta
          
     def heuristica(self, id_estacion: int, id_destino: int) -> float:
-            # Distancia euclídea entre las estaciones / velocidad maxima del metro por ejemplo
-            return 0
+        # Distancia euclídea entre las estaciones / velocidad maxima del metro por ejemplo
+        return 0
         
     def rutaOptima(self, id_origen: int, id_destino: int) -> Optional[list[int]]:
         # Habría que cambiar los pesos en el grafo para ajustar la ruta a las necesidades del usuario (ascensor etc.)
