@@ -1,5 +1,6 @@
 from nicegui import ui
 from src import servicio
+from datetime import datetime, timedelta
 
 with ui.header().classes("items-center"): # creamos un header para que quede fijo en la parte superior de la pantalla
     ui.label("Metrorrey · Planificador de rutas").classes("text-xl font-bold")#creamos un con el nombre de la app y le damos un tamaño de letra grande y negrita
@@ -16,7 +17,10 @@ with ui.row().classes("w-full no-wrap items-start"):
         hora = ui.input("Hora de salida", value="08:00")
         ui.button("Calcular ruta", on_click=lambda: calcular()).classes("w-full") #calcula la ruta cuando se hace click en el botón y llama a la función calcular
         resultado = ui.column().classes("w-full")
-
+        ui.separator()
+        ui.label("Consultar estaciones").classes("text-lg font-bold")
+        select_estacion_info = ui.select(servicio.nombres_estaciones(), label="Elige estación", with_input=True).classes("w-full")
+        ui.button("Ver próximos trenes", on_click=lambda: consultar_estaciones()).classes("w-full")
     # Columna derecha: mapa
 
     mapa = ui.leaflet(
@@ -33,7 +37,48 @@ with ui.row().classes("w-full no-wrap items-start"):
 
 ui.run(title="Metrorrey") #arranca la app con el titulo Metrorrey con un título en la pestaña del navegador
 
+with ui.dialog() as dialog_estacion, ui.card().classes("w-96"):
+    nombre_estacion = ui.label("Estación").classes("text-lg font-bold")
+    ui.separator()
 
+    ui.label("Tiempo real:").classes("font-bold text-blue-600")
+    proximos_trenes = ui.column().classes("w-full q-my-sm")
+    ui.separator()
+
+    ui.label("Horario programado:").classes("font-bold text-gray-700")
+    horario_programado = ui.scroll_area().classes("w-full q-my-sm")
+
+    ui.button("Cerrar", on_click=dialog_estacion.close).classes("w-full")
+
+def mostrar_info_estacion(estacion: str):
+    e = servicio.ESTACIONES[estacion]
+    titulo_estacion = f"Estación: {estacion}"
+
+    hora_actual = datetime.now()
+    proximos_trenes.clear()
+
+    with proximos_trenes:
+        minutos_proximos = [3, 6, 9]  # Simulación de tiempos de llegada de trenes
+        for minutos in minutos_proximos:
+            hora_llegada = (hora_actual + timedelta(minutes=minutos)).strftime("%H:%M")
+            ui.label(f"Tren llegando en {minutos} min (aprox. {hora_llegada})").classes("text-sm")
+
+    horario_programado.clear()
+    with horario_programado:
+        ui.label("Líneas que pasan por aquí: " + ", ".join(map(str, e["lineas"]))).classes("text-xs font-bold")
+        ui.label("• 05:00 - Inicio de servicio").classes("text-xs")
+        ui.label("• 06:00 a 09:30 - Frecuencia alta (cada 5 min)").classes("text-xs")
+        ui.label("• 10:00 a 14:30 - Frecuencia normal (cada 15 min)").classes("text-xs")
+        ui.label("• 17:00 a 21:00 - Hora punta (cada 5 min)").classes("text-xs")
+        ui.label("• 24:00 - Cierre de servicio").classes("text-xs")
+
+    dialog_estacion.open()
+
+def consultar_estaciones():
+    if not select_estacion_info.value:
+        ui.notify("Seleccione una estación", type="warning")
+        return
+    mostrar_info_estacion(select_estacion_info.value)
 
 def dibujar_red():
     ya = set()# ya = ya dibujadas para no dibujar dos veces la misma conexión (set() es un conjunto vacío)
@@ -48,12 +93,14 @@ def dibujar_red():
             mapa.generic_layer(name="polyline", args=[
                 [(e["latitud"], e["longitud"]), (v["latitud"], v["longitud"])],
                 {"color": servicio.COLORES[linea], "weight": 10}]) #adaptamos en el mapa el color de la línea según la línea de metro y le damos un grosor de 10
-    for e in servicio.ESTACIONES.values():  # dibujamos un círculo en cada estación, más grande si es transbordo
-        mapa.generic_layer(name="circleMarker", args=[
+            
+    for nombre, e in servicio.ESTACIONES.items():  # dibujamos un círculo en cada estación, más grande si es transbordo
+        chincheta = mapa.generic_layer(name="circleMarker", args=[
             (e["latitud"], e["longitud"]),
             {"radius": 7 if len(e["lineas"]) > 1 else 5,  # transbordos más grandes
              "color": "black", "fillColor": "white", "fillOpacity": 1, "weight": 2}])
 
+   
 dibujar_red()
 
 
@@ -88,5 +135,4 @@ def calcular():
         with ui.timeline(side="right"):
             for n in res.estaciones:
                 ui.timeline_entry(title=n)
-
 
