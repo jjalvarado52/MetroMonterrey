@@ -1,7 +1,10 @@
 from dataclasses import dataclass
+from datetime import time
 from pathlib import Path
 from typing import Optional, Union
 import json
+from collections import defaultdict
+
 
 @dataclass
 class TramoHorario:
@@ -9,8 +12,9 @@ class TramoHorario:
     hora_fin: time
     frecuencia_segundos: float
 
-    def contiene(self, hora:time)
-        return hora >= hora_inicio and hora <= hora_fin
+    def contiene(self, hora: time) -> bool:
+        return self.hora_inicio <= hora <= self.hora_fin
+
 
 @dataclass
 class Linea:
@@ -19,13 +23,13 @@ class Linea:
     frecuencia_segundos: float
 
 class Estacion:
-    def __init__(self, id_nodo: int, nombre: str, latitud: float, longitud: float, id_linea: int, tiene_ascensor: bool):
+    def __init__(self, id_nodo: int, nombre: str, latitud: float, longitud: float, id_linea: int, nivel_de_accesibilidad: int):
         self.id_nodo : int = id_nodo
         self.nombre : str = nombre
         self.latitud : float = latitud
         self.longitud : float = longitud
         self.id_linea : int = id_linea
-        self.tiene_ascensor : bool = tiene_ascensor
+        self.nivel_de_accesibilidad : bool = nivel_de_accesibilidad
         self.conexiones : list[Conexion] = []
 
     def __repr__(self) -> str:
@@ -53,6 +57,8 @@ class RedMetro:
         # Clave id_nodo entero
         self.lineas: dict[int, Linea] = {}
         self.estaciones: dict[int, Estacion] = {}
+        # Necesario para la optimización del método y quizá nos es útil más adelante
+        self.estaciones_por_nombre: dict[str, list[Estacion]] = defaultdict(list) #Son listas dado que hay una instancia por cada línea para una misma estación
         self.desde_json(ruta_archivo)
 
     # falta tiene_ascensor, frecuencias 
@@ -63,12 +69,11 @@ class RedMetro:
         for linea in datos['lineas']:
             self.agregar_linea(Linea(linea['numero'], linea['color']))
 
-
         id = 0
         for datosEstacion in datos['estaciones']:
             for linea in datosEstacion['lineas']:
                 estacion = Estacion(id, datosEstacion['nombre'], datosEstacion['latitud'], datosEstacion['longitud'], 
-                                           linea, datosEstacion['tiene_ascensor'])
+                                           linea, datosEstacion['nivel_de_accesibilidad'])
                 self.agregar_estacion(estacion)
                 id += 1
 
@@ -80,9 +85,9 @@ class RedMetro:
             datosEstacion = datos['estaciones'][j]
             conexiones = datosEstacion['conexion']
             for conexion in conexiones:
-                    estacion = self.buscar_estacion(conexion, linea)
-                    if estacion:
-                        self.estaciones[i].agregar_conexion(estacion, 0, False)
+                estacion = self.buscar_estacion(conexion, linea)
+                if estacion:
+                    self.estaciones[i].agregar_conexion(estacion, 0, False)
             if len(datosEstacion['lineas']) > 1:
                 for lin in datosEstacion['lineas']:
                     if lin != linea:
@@ -101,6 +106,7 @@ class RedMetro:
 
     def agregar_estacion(self, estacion: Estacion):
         self.estaciones[estacion.id_nodo] = estacion
+        self.estaciones_por_nombre[estacion.nombre].append(estacion) #Así conseguimos búsqueda por nombre en O(1)
 
     # Ponemos Optional por si no existe una estacion para dicho id_nodo
     def obtener_estacion(self, id_nodo: int) -> Optional[Estacion]:
@@ -108,6 +114,8 @@ class RedMetro:
 
     def buscar_estacion(self, nombre: str, linea: int) -> Optional[Estacion]:
         # Busca la estacion con el nombre y la linea dados
-        for estacion in self.estaciones.values():
-            if estacion.nombre == nombre and estacion.id_linea == linea:
-                return estacion
+        estaciones = self.estaciones_por_nombre.get(nombre, [])
+        for est_linea in estaciones:
+            if est_linea.id_linea == linea:
+                return est_linea
+        return None
