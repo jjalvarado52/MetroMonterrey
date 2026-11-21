@@ -8,7 +8,7 @@ class Buscador_A_estrella:
     def __init__(self, red_metro: RedMetro):
         self.red_metro = red_metro
 
-    def algoritmo(self, ids_origen: int, ids_destino: int, hora: time, nivel_accesibilidad: int = 0) -> Optional[list[int]]:
+    def algoritmo(self, ids_origen: set[int], ids_destino: set[int], hora: time, nivel_accesibilidad) -> Optional[list[int]]:
         # Implementación del algoritmo A* para encontrar la ruta óptima en el grafo
         # Retorna una lista de id_nodo que representa la ruta encontrada.
         
@@ -19,7 +19,7 @@ class Buscador_A_estrella:
         precedido_por: dict[int,int] = {} # Guardamos qué nodo precede al actual en la ruta más corta encontrada
         cerrada: set[int] = set()
         # Como la meta puede ser un conjunto de nodos ya que hay estaciones con dos lineas, solo queremos un nodo de destino
-        # POr lo tanto, como un set no se puede indexar lo convertimos en algo que se puede recorrer y con next cogemos el primero
+        # Por lo tanto, como un set no se puede indexar lo convertimos en algo que se puede recorrer y con next cogemos el primero
         id_meta = next(iter(ids_destino))
         for id_origen in ids_origen:
             # Recorre todos los nodos de la estacion de origen. Dependiendo si es normal o de transbordo tienen numeros diferentes
@@ -41,8 +41,8 @@ class Buscador_A_estrella:
             conexiones = estacion.conexiones
             for conexion in conexiones:
                 id_vecino = conexion.estacion_destino.id_nodo
-                if id_vecino in cerrada:
-                    continue # Saltamos el nodo ya visitado
+                if id_vecino in cerrada or (conexion.es_transbordo and nivel_de_accesibilidad < red_metro.obtener_estacion(id_vecino)):
+                    continue # Saltamos el nodo ya visitado o el trasbordo no accesible
                 g_tentativa = g_actual[id_actual] + self.coste_conexion(conexion, hora) # Calculamos la g tentativa del vecino actual
                 # Si no conocíamos ningún camino al nodo vecino (no hemos registrado su peso en g) o este camino es mejor
                 if id_vecino not in g_actual or g_tentativa < g_actual[id_vecino]: #
@@ -101,6 +101,10 @@ class Buscador_A_estrella:
             raise ValueError(F"No existe la estacion de origen introducida {nombre_origen}")
         if not estacion_destino_id:
             raise ValueError(F"No existe la estacion de destino introducida {nombre_destino}")
+        if red_metro.obtener_estacion(next(iter(estacion_origen_id))).nivel_accesibilidad < nivel_accesibilidad
+            raise ValueError(F"La estación de origen {nombre_origen} no cumple con el nivel de accesibilidad requerido")
+        if red_metro.obtener_estacion(next(iter(estacion_destino_id))).nivel_accesibilidad < nivel_accesibilidad
+            raise ValueError(F"La estación de destino {nombre_origen} no cumple con el nivel de accesibilidad requerido")
         # Nos devuelve la supuesta ruta con coste 0, ya que si lanzamos el algoritmo con ambas estaciones igual
         # nos dara un valor diferente a cero, porque cuenta la espera inicial
         if nombre_origen == nombre_destino:

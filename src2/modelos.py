@@ -155,7 +155,7 @@ class RedMetro:
                 return estacion
         return None
 
-    def ids_estaciones(self, nombre ) -> list[int]:
+    def ids_estaciones(self, nombre: str) -> set[int]:
         ids = []
         for estacion in self.estaciones_por_nombre.get(nombre, []):
             ids.append(estacion.id_nodo)
