@@ -50,8 +50,7 @@
             ],
             "latitud": 25.75564228186014,
             "longitud": -100.3558065865068,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "San Bernabé",
@@ -64,8 +63,7 @@
             ],
             "latitud": 25.7487090796683,
             "longitud": -100.36125634657607,
-            "tiene_ascensor": false,
-            "tiene_escaleras_mecanicas": false
+            "nivel_de_accesibilidad": 0
         },
         {
             "nombre": "Unidad Modelo",
@@ -78,8 +76,7 @@
             ],
             "latitud": 25.742039710193254,
             "longitud": -100.35484702143883,
-            "tiene_ascensor": false,
-            "tiene_escaleras_mecanicas": false
+            "nivel_de_accesibilidad": 0
         },
         {
             "nombre": "Aztlán",
@@ -92,8 +89,7 @@
             ],
             "latitud": 25.732306797806505,
             "longitud": -100.34691434842524,
-            "tiene_ascensor": false,
-            "tiene_escaleras_mecanicas": false
+            "nivel_de_accesibilidad": 0
         },
         {
             "nombre": "Penitenciaría",
@@ -106,8 +102,7 @@
             ],
             "latitud": 25.723505115278208,
             "longitud": -100.34224242143884,
-            "tiene_ascensor": false,
-            "tiene_escaleras_mecanicas": false
+            "nivel_de_accesibilidad": 0
         },
         {
             "nombre": "Alfonso Reyes",
@@ -120,8 +115,7 @@
             ],
             "latitud": 25.715460219273158,
             "longitud": -100.34248672628662,
-            "tiene_ascensor": false,
-            "tiene_escaleras_mecanicas": false
+            "nivel_de_accesibilidad": 0
         },
         {
             "nombre": "Mitras",
@@ -134,8 +128,7 @@
             ],
             "latitud": 25.706203074270945,
             "longitud": -100.34203510424726,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Simón Bolívar",
@@ -148,8 +141,7 @@
             ],
             "latitud": 25.698892746440002,
             "longitud": -100.34318667116439,
-            "tiene_ascensor": false,
-            "tiene_escaleras_mecanicas": false
+            "nivel_de_accesibilidad": 0
         },
         {
             "nombre": "Hospital",
@@ -162,8 +154,7 @@
             ],
             "latitud": 25.692068886034484,
             "longitud": -100.34404851349319,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Edison",
@@ -176,8 +167,7 @@
             ],
             "latitud": 25.687015691366902,
             "longitud": -100.3336292711644,
-            "tiene_ascensor": false,
-            "tiene_escaleras_mecanicas": false
+            "nivel_de_accesibilidad": 0
         },
         {
             "nombre": "Central",
@@ -190,8 +180,7 @@
             ],
             "latitud": 25.687111359830354,
             "longitud": -100.32406893678123,
-            "tiene_ascensor": false,
-            "tiene_escaleras_mecanicas": false
+            "nivel_de_accesibilidad": 0
         },
         {
             "nombre": "Cuauhtémoc",
@@ -201,14 +190,13 @@
             ],
             "conexion": [
                 "Central",
-                "Félix U. Gómez",
+                "General Anaya",
                 "Del Golfo",
                 "Alameda"
             ],
             "latitud": 25.68634614700825,
             "longitud": -100.31685871349319,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Del Golfo",
@@ -221,8 +209,7 @@
             ],
             "latitud": 25.685183593299975,
             "longitud": -100.30642241164402,
-            "tiene_ascensor": false,
-            "tiene_escaleras_mecanicas": false
+            "nivel_de_accesibilidad": 0
         },
         {
             "nombre": "Félix U. Gómez",
@@ -238,8 +225,7 @@
             ],
             "latitud": 25.684157069604485,
             "longitud": -100.29654317911002,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Parque Fundidora",
@@ -252,8 +238,7 @@
             ],
             "latitud": 25.683853650570857,
             "longitud": -100.28808541349319,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Y Griega",
@@ -266,8 +251,7 @@
             ],
             "latitud": 25.683248602466954,
             "longitud": -100.27946314874269,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Eloy Cavazos",
@@ -280,8 +264,7 @@
             ],
             "latitud": 25.680243475003603,
             "longitud": -100.2642806865068,
-            "tiene_ascensor": false,
-            "tiene_escaleras_mecanicas": false
+            "nivel_de_accesibilidad": 0
         },
         {
             "nombre": "Lerdo de Tejeda",
@@ -294,8 +277,7 @@
             ],
             "latitud": 25.680002075336592,
             "longitud": -100.25226538650679,
-            "tiene_ascensor": false,
-            "tiene_escaleras_mecanicas": false
+            "nivel_de_accesibilidad": 0
         },
         {
             "nombre": "Exposición",
@@ -307,8 +289,7 @@
             ],
             "latitud": 25.6796893141086,
             "longitud": -100.245311511644,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Sendero",
@@ -320,8 +301,7 @@
             ],
             "latitud": 25.76874348235098,
             "longitud": -100.29281503169979,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Santiago Tapia",
@@ -334,8 +314,7 @@
             ],
             "latitud": 25.759635278701076,
             "longitud": -100.29559598465761,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "San Nicolás",
@@ -348,8 +327,7 @@
             ],
             "latitud": 25.752877564346328,
             "longitud": -100.29806535767119,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Anáhuac",
@@ -362,8 +340,7 @@
             ],
             "latitud": 25.740075799587697,
             "longitud": -100.30264258650678,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Universidad",
@@ -376,8 +353,7 @@
             ],
             "latitud": 25.72450059655459,
             "longitud": -100.3081924288356,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Niños Héroes",
@@ -390,8 +366,7 @@
             ],
             "latitud": 25.71699762460752,
             "longitud": -100.31091907218111,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Regina",
@@ -404,8 +379,7 @@
             ],
             "latitud": 25.707912007588618,
             "longitud": -100.31405033959004,
-            "tiene_ascensor": false,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 1
         },
         {
             "nombre": "General Anaya",
@@ -418,8 +392,7 @@
             ],
             "latitud": 25.696829626486995,
             "longitud": -100.31700850463025,
-            "tiene_ascensor": false,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 1
         },
         {
             "nombre": "Alameda",
@@ -432,8 +405,7 @@
             ],
             "latitud": 25.677071326884892,
             "longitud": -100.31831707600112,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Fundadores",
@@ -446,8 +418,7 @@
             ],
             "latitud": 25.672308148784897,
             "longitud": -100.31883981534239,
-            "tiene_ascensor": false,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 1
         },
         {
             "nombre": "Padre Mier",
@@ -460,8 +431,7 @@
             ],
             "latitud": 25.668630340108276,
             "longitud": -100.31547162883558,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "General I. Zaragoza",
@@ -475,8 +445,7 @@
             ],
             "latitud": 25.66775432987599,
             "longitud": -100.31027995767118,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Hospital Metropolitano",
@@ -488,8 +457,7 @@
             ],
             "latitud": 25.713999332742294,
             "longitud": -100.27332145767119,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Los Ángeles",
@@ -502,8 +470,7 @@
             ],
             "latitud": 25.707199333847072,
             "longitud": -100.28316999999998,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Ruiz Cortines",
@@ -516,8 +483,7 @@
             ],
             "latitud": 25.70322473449272,
             "longitud": -100.2888033288356,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Colonia Moderna",
@@ -530,8 +496,7 @@
             ],
             "latitud": 25.700270499999995,
             "longitud": -100.29287082883559,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Metalúrgicos",
@@ -544,8 +509,7 @@
             ],
             "latitud": 25.689947358391723,
             "longitud": -100.29613898650678,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Colonia Obrera",
@@ -558,8 +522,7 @@
             ],
             "latitud": 25.67838104777332,
             "longitud": -100.29772694519644,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         },
         {
             "nombre": "Santa Lucía",
@@ -572,8 +535,7 @@
             ],
             "latitud": 25.671343147663226,
             "longitud": -100.2986312476777,
-            "tiene_ascensor": true,
-            "tiene_escaleras_mecanicas": true
+            "nivel_de_accesibilidad": 2
         }
     ]
 }

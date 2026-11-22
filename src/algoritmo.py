@@ -6,7 +6,7 @@ class Buscador_A_estrella:
     def __init__(self, red_metro: RedMetro):
         self.red_metro = red_metro
 
-    def algoritmo(self, id_origen: int, id_destino: int) -> Optional[list[int]]:
+    def algoritmo(self, id_origen: int, id_destino: int, nivel_de_accesibilidad: int) -> Optional[list[int]]:
         # Implementación del algoritmo A* para encontrar la ruta óptima en el grafo
         # Retorna una lista de id_nodo que representa la ruta encontrada.
         
@@ -32,8 +32,8 @@ class Buscador_A_estrella:
             conexiones = estacion.conexiones
             for conexion in conexiones:
                 id_vecino = conexion.estacion_destino.id_nodo
-                if id_vecino in cerrada:
-                    continue # Saltamos el nodo ya visitado
+                if id_vecino in cerrada or conexion.estacion_destino.nivel_de_accesibilidad < nivel_de_accesibilidad:
+                    continue # Saltamos el nodo si ya ha sido visitado o el nivel de accesibilidad es inferior al requerido
                 g_tentativa = g_actual[id_actual] + conexion.tiempo_segundos # Calculamos la g tentativa del vecino actual
                 # Si no conocíamos ningún camino al nodo vecino (no hemos registrado su peso en g) o este camino es mejor
                 if id_vecino not in g_actual or g_tentativa < g_actual[id_vecino]: #
@@ -59,8 +59,10 @@ class Buscador_A_estrella:
          
     def heuristica(self, id_estacion: int, id_destino: int) -> float:
         # Distancia euclídea entre las estaciones / velocidad maxima del metro por ejemplo
-        return 0
+        est_act = self.red_metro.obtener_estacion(id_estacion)
+        est_dest = self.red_metro.obtener_estacion(id_destino) 
+        return ((est_act.longitud - est_dest.longitud)**2 + (est_act.longitud - est_dest.longitud)**2) ** 0.5
         
     def rutaOptima(self, id_origen: int, id_destino: int) -> Optional[list[int]]:
-        # Habría que cambiar los pesos en el grafo para ajustar la ruta a las necesidades del usuario (ascensor etc.)
+        # Habría que cambiar los pesos en el grafo en caso de que contemplemos situaciones que provoquen retrasos (clima etc)
         return self.algoritmo(id_origen, id_destino)

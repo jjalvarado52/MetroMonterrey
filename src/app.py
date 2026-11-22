@@ -1,25 +1,29 @@
+from pathlib import Path
 from nicegui import ui
-from src import servicio
 from datetime import datetime, timedelta
 
+import src.algoritmo as algoritmo
+import src.modelos as modelos
+
+redmetro = modelos.RedMetro(Path(__file__).parent / "datos.json")
 with ui.header().classes("items-center"): # creamos un header para que quede fijo en la parte superior de la pantalla
     ui.label("Metrorrey · Planificador de rutas").classes("text-xl font-bold")#creamos un con el nombre de la app y le damos un tamaño de letra grande y negrita
-
+    ui.label("Planifica tu viaje en el metro de Monterrey").classes("text-sm text-gray-500") #creamos un subtitulo con un tamaño de letra pequeño y color gris
 with ui.row().classes("w-full no-wrap items-start"):
     # columna izquierda: formulario de búsqueda
     with ui.card().classes("w-96 shrink-0"): #crea una caja para el formulario de búsqueda y le da un ancho fijo y que no se encoja
         ui.label("Buscar ruta").classes("text-lg font-bold")
-        origen = ui.select(servicio.nombres_estaciones(), label="Origen", with_input=True).classes("w-full")
-        destino = ui.select(servicio.nombres_estaciones(), label="Destino", with_input=True).classes("w-full")
+        origen = ui.select({idx: val.nombre for idx, val in redmetro.estaciones.items()}, label="Origen", with_input=True).classes("w-full")
+        destino = ui.select({idx: val.nombre for idx, val in redmetro.estaciones.items()}, label="Destino", with_input=True).classes("w-full")
         ui.separator()
         ui.label("Opciones").classes("font-bold")
         ascensor = ui.checkbox("Solo estaciones con ascensor")
         hora = ui.input("Hora de salida", value="08:00")
-        ui.button("Calcular ruta", on_click=lambda: calcular()).classes("w-full") #calcula la ruta cuando se hace click en el botón y llama a la función calcular
+        ui.button("Calcular ruta", on_click=lambda:  calcular()).classes("w-full")
         resultado = ui.column().classes("w-full")
         ui.separator()
         ui.label("Consultar estaciones").classes("text-lg font-bold")
-        select_estacion_info = ui.select(servicio.nombres_estaciones(), label="Elige estación", with_input=True).classes("w-full")
+        select_estacion_info = ui.select(servicio.nombres_estaciones(), label="Elige estación", with_input=True).classes("w-full")  #TODO limpiar serviddio :-(
         ui.button("Ver próximos trenes", on_click=lambda: consultar_estaciones()).classes("w-full")
     # Columna derecha: mapa
 
@@ -51,7 +55,7 @@ with ui.dialog() as dialog_estacion, ui.card().classes("w-96"):
     ui.button("Cerrar", on_click=dialog_estacion.close).classes("w-full")
 
 def mostrar_info_estacion(estacion: str):
-    e = servicio.ESTACIONES[estacion]
+    e = servicio.ESTACIONES[estacion]   #TODO solve servicio ahh cosa
     titulo_estacion = f"Estación: {estacion}"
 
     hora_actual = datetime.now()
@@ -78,46 +82,42 @@ def consultar_estaciones():
     if not select_estacion_info.value:
         ui.notify("Seleccione una estación", type="warning")
         return
-    mostrar_info_estacion(select_estacion_info.value)
+    mostrar_info_estacion(select_estacion_info.value)             
 
+COLORES = {1: "#f2c200", 2: "#2E9E44", 3: "#D62828"}    #TODO: el color en el JSON es muy redundante y si esta escrito en español, aun mas
+
+ya_conexiones = set()
 def dibujar_red():
-    ya = set()# ya = ya dibujadas para no dibujar dos veces la misma conexión (set() es un conjunto vacío)
-    for nombre, e in servicio.ESTACIONES.items(): #recorremos todas las estaciones para dibujar la red de metro en el mapa
-        for vecina in e["conexion"]: # para cada estación, recorremos sus conexiones y dibujamos una línea entre ellas
-            par = frozenset((nombre, vecina)) # frozenset lo usamos para que el orden de los elementos no importe, así no dibujamos dos veces la misma conexión
-            if par in ya:
-                continue
-            ya.add(par)
-            v = servicio.ESTACIONES[vecina] # obtenemos la información de la estación vecina
-            linea = (set(e["lineas"]) & set(v["lineas"]) or {e["lineas"][0]}).pop() # obtenemos la línea en común o la primera línea en caso de error
-            mapa.generic_layer(name="polyline", args=[
-                [(e["latitud"], e["longitud"]), (v["latitud"], v["longitud"])],
-                {"color": servicio.COLORES[linea], "weight": 10}]) #adaptamos en el mapa el color de la línea según la línea de metro y le damos un grosor de 10
-            
-    for nombre, e in servicio.ESTACIONES.items():  # dibujamos un círculo en cada estación, más grande si es transbordo
-        chincheta = mapa.generic_layer(name="circleMarker", args=[
-            (e["latitud"], e["longitud"]),
-            {"radius": 7 if len(e["lineas"]) > 1 else 5,  # transbordos más grandes
-             "color": "black", "fillColor": "white", "fillOpacity": 1, "weight": 2}])
-
-   
-dibujar_red()
-
-
-    #def calcular_ruta()
-
-                         
+    for e in redmetro.estaciones.values():
+        radius = 5
+        for c in e.conexiones:
+            if c.es_transbordo:
+                    radius = 8
+            else:
+                if (e.id_nodo, c.estacion_destino.id_nodo) not in ya_conexiones and (c.estacion_destino.id_nodo, e.id_nodo) not in ya_conexiones:
+                    mapa.generic_layer(name="polyline", args=[
+                         [(e.latitud, e.longitud), (c.estacion_destino.latitud, c.estacion_destino.longitud)],
+                        {"color": COLORES[e.id_linea], "weight": 10}])
+                    ya_conexiones.add((e.id_nodo, c.estacion_destino.id_nodo))
+        mapa.generic_layer(name="circleMarker", args=[
+                (e.latitud, e.longitud),
+                {"radius": radius,  # transbordos más grandes
+                "color": "black", "fillColor": "white", "fillOpacity": 1, "weight": 2}])
+dibujar_red()                    
 
 capa_ruta = None #null
 
+
 def calcular():
+    redmetro.set_hora_salida(hora.value) #actualiza la hora de salida en el objeto redmetro con la hora que el usuario ha introducido en el formulario
     global capa_ruta #convierte la variable capa_ruta en global para poder modificarla dentro de la función
-    if not origen.value or not destino.value:
+    ui.notify(f" {origen.value}  to {destino.value}", type="warning"); 
+    if origen.value == None or not destino.value:
         ui.notify("Elige origen y destino", type="warning"); return #despliega un mensaje de advertencia si no se elige origen o destino
     if origen.value == destino.value:
         ui.notify("Origen y destino son la misma estación", type="warning"); return #despliega un mensaje de advertencia si origen y destino son la misma estación
-
-    res = servicio.calcular_ruta(origen.value, destino.value, ascensor.value, hora.value) #le pedimos al servicio que nos calcule la ruta con los parámetros que le pasamos (origen, destino, ascensor y hora)
+    buscador = algoritmo.Buscador_A_estrella(redmetro) #crea un objeto de la clase Buscador_A_estrella con la red de metro cargada desde el archivo JSON
+    res = buscador.algoritmo(origen.value, destino.value, ascensor.value) #le pedimos al servicio que nos calcule la ruta con los parámetros que le pasamos (origen, destino, y ascensor)
     resultado.clear() # limpia el resultado anterior para que no se acumulen los resultados de varias búsquedas
     if capa_ruta:
         mapa.remove_layer(capa_ruta) # si habia ua ruta dibujada anteriormente, la borramos para que no se acumulen
@@ -125,11 +125,12 @@ def calcular():
         ui.notify("No existe ruta con esas condiciones", type="negative"); return # otro warning
 
     puntos = []
-    for n in res.estaciones:
-        e = servicio.ESTACIONES[n]
-        puntos.append((e["latitud"], e["longitud"])) #listado de puntos que forman la ruta, para dibujarla en el mapa (append es como arraylist.add)
+    print(f"Ruta: {res}")
+    for n in res:
+        e = redmetro.obtener_estacion(n)
+        puntos.append((e.latitud, e.longitud)) #listado de puntos que forman la ruta, para dibujarla en el mapa (append es como arraylist.add)
 
-    capa_ruta = mapa.generic_layer(name="polyline", args=[puntos, {"color": "#1565C0", "weight": 9, "opacity": 0.8}]) #dibuja una linea azul que pasa por los puntos de la ruta
+    capa_ruta = mapa.generic_layer(name="polyline", args=[puntos, {"color": "#1E2123", "weight": 9, "opacity": 0.8}]) #dibuja una linea azul que pasa por los puntos de la ruta
     with resultado:
         ui.label(f"⏱ {res.tiempo_total_min:.0f} min · {len(res.transbordos)} transbordo(s)").classes("font-bold") #formato del resultado de la ruta 
         with ui.timeline(side="right"):
