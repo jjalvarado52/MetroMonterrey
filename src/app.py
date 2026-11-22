@@ -1,5 +1,7 @@
 from pathlib import Path
 from nicegui import ui
+from src import servicio
+from datetime import datetime, timedelta
 
 import src.algoritmo as algoritmo
 import src.modelos as modelos
@@ -20,7 +22,10 @@ with ui.row().classes("w-full no-wrap items-start"):
         hora = ui.input("Hora de salida", value="08:00")
         ui.button("Calcular ruta", on_click=lambda:  calcular()).classes("w-full")
         resultado = ui.column().classes("w-full")
-
+        ui.separator()
+        ui.label("Consultar estaciones").classes("text-lg font-bold")
+        select_estacion_info = ui.select(servicio.nombres_estaciones(), label="Elige estación", with_input=True).classes("w-full")
+        ui.button("Ver próximos trenes", on_click=lambda: consultar_estaciones()).classes("w-full")
     # Columna derecha: mapa
 
     mapa = ui.leaflet(
@@ -37,26 +42,76 @@ with ui.row().classes("w-full no-wrap items-start"):
 
 ui.run(title="Metrorrey") #arranca la app con el titulo Metrorrey con un título en la pestaña del navegador
 
-COLORES = {1: "#f2c200", 2: "#2E9E44", 3: "#D62828"}    #TODO: el color en el JSON es muy redundante y si esta escrito en español, aun mas
+with ui.dialog() as dialog_estacion, ui.card().classes("w-96"):
+    nombre_estacion = ui.label("Estación").classes("text-lg font-bold")
+    ui.separator()
 
-ya_conexiones = set()
+    ui.label("Tiempo real:").classes("font-bold text-blue-600")
+    proximos_trenes = ui.column().classes("w-full q-my-sm")
+    ui.separator()
+
+    ui.label("Horario programado:").classes("font-bold text-gray-700")
+    horario_programado = ui.scroll_area().classes("w-full q-my-sm")
+
+    ui.button("Cerrar", on_click=dialog_estacion.close).classes("w-full")
+
+def mostrar_info_estacion(estacion: str):
+    e = servicio.ESTACIONES[estacion]
+    titulo_estacion = f"Estación: {estacion}"
+
+    hora_actual = datetime.now()
+    proximos_trenes.clear()
+
+    with proximos_trenes:
+        minutos_proximos = [3, 6, 9]  # Simulación de tiempos de llegada de trenes
+        for minutos in minutos_proximos:
+            hora_llegada = (hora_actual + timedelta(minutes=minutos)).strftime("%H:%M")
+            ui.label(f"Tren llegando en {minutos} min (aprox. {hora_llegada})").classes("text-sm")
+
+    horario_programado.clear()
+    with horario_programado:
+        ui.label("Líneas que pasan por aquí: " + ", ".join(map(str, e["lineas"]))).classes("text-xs font-bold")
+        ui.label("• 05:00 - Inicio de servicio").classes("text-xs")
+        ui.label("• 06:00 a 09:30 - Frecuencia alta (cada 5 min)").classes("text-xs")
+        ui.label("• 10:00 a 14:30 - Frecuencia normal (cada 15 min)").classes("text-xs")
+        ui.label("• 17:00 a 21:00 - Hora punta (cada 5 min)").classes("text-xs")
+        ui.label("• 24:00 - Cierre de servicio").classes("text-xs")
+
+    dialog_estacion.open()
+
+def consultar_estaciones():
+    if not select_estacion_info.value:
+        ui.notify("Seleccione una estación", type="warning")
+        return
+    mostrar_info_estacion(select_estacion_info.value)
+
 def dibujar_red():
-    for e in redmetro.estaciones.values():
-        radius = 5
-        for c in e.conexiones:
-            if c.es_transbordo:
-                    radius = 8
-            else:
-                if (e.id_nodo, c.estacion_destino.id_nodo) not in ya_conexiones and (c.estacion_destino.id_nodo, e.id_nodo) not in ya_conexiones:
-                    mapa.generic_layer(name="polyline", args=[
-                         [(e.latitud, e.longitud), (c.estacion_destino.latitud, c.estacion_destino.longitud)],
-                        {"color": COLORES[e.id_linea], "weight": 10}])
-                    ya_conexiones.add((e.id_nodo, c.estacion_destino.id_nodo))
-        mapa.generic_layer(name="circleMarker", args=[
-                (e.latitud, e.longitud),
-                {"radius": radius,  # transbordos más grandes
-                "color": "black", "fillColor": "white", "fillOpacity": 1, "weight": 2}])
-dibujar_red()                    
+    ya = set()# ya = ya dibujadas para no dibujar dos veces la misma conexión (set() es un conjunto vacío)
+    for nombre, e in servicio.ESTACIONES.items(): #recorremos todas las estaciones para dibujar la red de metro en el mapa
+        for vecina in e["conexion"]: # para cada estación, recorremos sus conexiones y dibujamos una línea entre ellas
+            par = frozenset((nombre, vecina)) # frozenset lo usamos para que el orden de los elementos no importe, así no dibujamos dos veces la misma conexión
+            if par in ya:
+                continue
+            ya.add(par)
+            v = servicio.ESTACIONES[vecina] # obtenemos la información de la estación vecina
+            linea = (set(e["lineas"]) & set(v["lineas"]) or {e["lineas"][0]}).pop() # obtenemos la línea en común o la primera línea en caso de error
+            mapa.generic_layer(name="polyline", args=[
+                [(e["latitud"], e["longitud"]), (v["latitud"], v["longitud"])],
+                {"color": servicio.COLORES[linea], "weight": 10}]) #adaptamos en el mapa el color de la línea según la línea de metro y le damos un grosor de 10
+            
+    for nombre, e in servicio.ESTACIONES.items():  # dibujamos un círculo en cada estación, más grande si es transbordo
+        chincheta = mapa.generic_layer(name="circleMarker", args=[
+            (e["latitud"], e["longitud"]),
+            {"radius": 7 if len(e["lineas"]) > 1 else 5,  # transbordos más grandes
+             "color": "black", "fillColor": "white", "fillOpacity": 1, "weight": 2}])
+
+   
+dibujar_red()
+
+
+    #def calcular_ruta()
+
+                         
 
 capa_ruta = None #null
 
@@ -89,5 +144,4 @@ def calcular():
         with ui.timeline(side="right"):
             for n in res.estaciones:
                 ui.timeline_entry(title=n)
-
 
