@@ -2,9 +2,9 @@ from pathlib import Path
 from nicegui import ui
 
 import src.algoritmo as algoritmo
-import src.servicio as servicio
 import src.modelos as modelos
 
+redmetro = modelos.RedMetro(Path(__file__).parent / "datos.json")
 with ui.header().classes("items-center"): # creamos un header para que quede fijo en la parte superior de la pantalla
     ui.label("Metrorrey · Planificador de rutas").classes("text-xl font-bold")#creamos un con el nombre de la app y le damos un tamaño de letra grande y negrita
     ui.label("Planifica tu viaje en el metro de Monterrey").classes("text-sm text-gray-500") #creamos un subtitulo con un tamaño de letra pequeño y color gris
@@ -12,8 +12,8 @@ with ui.row().classes("w-full no-wrap items-start"):
     # columna izquierda: formulario de búsqueda
     with ui.card().classes("w-96 shrink-0"): #crea una caja para el formulario de búsqueda y le da un ancho fijo y que no se encoja
         ui.label("Buscar ruta").classes("text-lg font-bold")
-        origen = ui.select({idx: val for idx, val in enumerate(servicio.nombres_estaciones())}, label="Origen", with_input=True).classes("w-full")
-        destino = ui.select({idx: val for idx, val in enumerate(servicio.nombres_estaciones())}, label="Destino", with_input=True).classes("w-full")
+        origen = ui.select({idx: val.nombre for idx, val in redmetro.estaciones.items()}, label="Origen", with_input=True).classes("w-full")
+        destino = ui.select({idx: val.nombre for idx, val in redmetro.estaciones.items()}, label="Destino", with_input=True).classes("w-full")
         ui.separator()
         ui.label("Opciones").classes("font-bold")
         ascensor = ui.checkbox("Solo estaciones con ascensor")
@@ -37,7 +37,6 @@ with ui.row().classes("w-full no-wrap items-start"):
 
 ui.run(title="Metrorrey") #arranca la app con el titulo Metrorrey con un título en la pestaña del navegador
 
-redmetro = modelos.RedMetro(Path(__file__).parent / "datos.json", hora.value)
 COLORES = {1: "#f2c200", 2: "#2E9E44", 3: "#D62828"}    #TODO: el color en el JSON es muy redundante y si esta escrito en español, aun mas
 
 ya_conexiones = set()
@@ -45,7 +44,7 @@ def dibujar_red():
     for e in redmetro.estaciones.values():
         radius = 5
         for c in e.conexiones:
-            if c.estacion_destino.id_nodo == e.id_nodo:
+            if c.es_transbordo:
                     radius = 8
             else:
                 if (e.id_nodo, c.estacion_destino.id_nodo) not in ya_conexiones and (c.estacion_destino.id_nodo, e.id_nodo) not in ya_conexiones:
@@ -63,6 +62,7 @@ capa_ruta = None #null
 
 
 def calcular():
+    redmetro.set_hora_salida(hora.value) #actualiza la hora de salida en el objeto redmetro con la hora que el usuario ha introducido en el formulario
     global capa_ruta #convierte la variable capa_ruta en global para poder modificarla dentro de la función
     ui.notify(f" {origen.value}  to {destino.value}", type="warning"); 
     if origen.value == None or not destino.value:

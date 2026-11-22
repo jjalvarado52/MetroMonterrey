@@ -16,6 +16,7 @@ class Linea:
     id_linea: int
     color: str 
     frecuencia_segundos: float
+    frecuencias: list[dict]  # Lista de diccionarios con 'inicio', 'fin' y 'frecuencia'
 
 class Estacion:
     def __init__(self, id_nodo: int, nombre: str, latitud: float, longitud: float, id_linea: int, nivel_de_accesibilidad: int):
@@ -48,26 +49,29 @@ class Conexion:
     es_transbordo: bool
 
 class RedMetro:
-    def __init__(self, ruta_archivo: Union[str, Path], hora_salida : str):
+    def __init__(self, ruta_archivo: Union[str, Path]):
         # Clave id_nodo entero
         self.lineas: dict[int, Linea] = {}
         self.estaciones: dict[int, Estacion] = {}
         # Necesario para la optimización del método y quizá nos es útil más adelante
         self.estaciones_por_nombre: dict[str, list[Estacion]] = defaultdict(list)
-        self.hora_salida : str = hora_salida
         self.desde_json(ruta_archivo)
 
-    # falta tiene_ascensor, frecuencias 
+    def set_hora_salida(self, hora_salida: str):
+        self.hora_salida : str = hora_salida
+        for linea in self.lineas.values():
+                    frecuencias = linea.frecuencias
+                    i_counter = 0
+                    while (frecuencias[i_counter]['fin'] + ":00") < self.hora_salida and i_counter < len(frecuencias):  #selecciona el tramo horario que corresponde a la hora de salida, para obtener la frecuencia de paso del metro en ese tramo
+                        i_counter += 1
+                    linea.frecuencia_segundos = frecuencias[i_counter]['segundos']  #actualiza la frecuencia de paso del metro en la linea correspondiente a la hora de salida
+        
+    # falta tiene_ascensor
     def desde_json(self, ruta_archivo):
         with open(ruta_archivo, encoding="utf-8") as f:
             datos = json.load(f)
-
         for linea in datos['lineas']:
-            frecuencias = linea['frecuencias']
-            i_counter = 0
-            while (frecuencias[i_counter]['fin'] + ":00") < self.hora_salida and i_counter < len(frecuencias):  #selecciona el tramo horario que corresponde a la hora de salida, para obtener la frecuencia de paso del metro en ese tramo
-                i_counter += 1
-            self.agregar_linea(Linea(linea['numero'], linea['color'], linea['frecuencias'][i_counter]['segundos']))
+            self.agregar_linea(Linea(linea['numero'], linea['color'], None, linea['frecuencias']))  #la frecuencia se actualiza en set_hora_salida, por eso se pasa None
 
         id = 0
         for datosEstacion in datos['estaciones']:
