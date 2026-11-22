@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 RUTA_DATOS = Path(__file__).parent / "datos.json" #genera la ruta al archivo de datos json que contiene la información de las estaciones y sus conexiones
+print(RUTA_DATOS)
 COLORES = {1: "#F2C200", 2: "#2E9E44", 3: "#D62828"}  # amarillo, verde, rojo
 
 with open(RUTA_DATOS, encoding="utf-8") as f:

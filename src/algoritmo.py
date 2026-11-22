@@ -59,8 +59,8 @@ class Buscador_A_estrella:
          
     def heuristica(self, id_estacion: int, id_destino: int) -> float:
         # Distancia euclídea entre las estaciones / velocidad maxima del metro por ejemplo
-        est_act = red_metro.obtener_estacion(id_estacion)
-        est_dest = red_metro.obtener_estacion(id_destino) 
+        est_act = self.red_metro.obtener_estacion(id_estacion)
+        est_dest = self.red_metro.obtener_estacion(id_destino) 
         return ((est_act.longitud - est_dest.longitud)**2 + (est_act.longitud - est_dest.longitud)**2) ** 0.5
         
     def rutaOptima(self, id_origen: int, id_destino: int) -> Optional[list[int]]:
