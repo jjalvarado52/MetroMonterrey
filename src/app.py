@@ -13,8 +13,9 @@ with ui.row().classes("w-full no-wrap items-start"):
     # columna izquierda: formulario de búsqueda
     with ui.card().classes("w-96 shrink-0"): #crea una caja para el formulario de búsqueda y le da un ancho fijo y que no se encoja
         ui.label("Buscar ruta").classes("text-lg font-bold")
-        origen = ui.select({idx: val.nombre for idx, val in redmetro.estaciones.items()}, label="Origen", with_input=True).classes("w-full")
-        destino = ui.select({idx: val.nombre for idx, val in redmetro.estaciones.items()}, label="Destino", with_input=True).classes("w-full")
+        lista_estaciones = {idx: val.nombre for idx, val in redmetro.estaciones.items()}
+        origen = ui.select(lista_estaciones, label="Origen", with_input=True).classes("w-full")
+        destino = ui.select(lista_estaciones, label="Destino", with_input=True).classes("w-full")
         ui.separator()
         ui.label("Opciones").classes("font-bold")
         ascensor = ui.checkbox("Solo estaciones con ascensor")
@@ -23,7 +24,7 @@ with ui.row().classes("w-full no-wrap items-start"):
         resultado = ui.column().classes("w-full")
         ui.separator()
         ui.label("Consultar estaciones").classes("text-lg font-bold")
-        select_estacion_info = ui.select(servicio.nombres_estaciones(), label="Elige estación", with_input=True).classes("w-full")  #TODO limpiar serviddio :-(
+        select_estacion_info = ui.select(lista_estaciones, label="Elige estación", with_input=True).classes("w-full")  #TODO limpiar servicio :-(
         ui.button("Ver próximos trenes", on_click=lambda: consultar_estaciones()).classes("w-full")
     # Columna derecha: mapa
 
@@ -38,8 +39,6 @@ with ui.row().classes("w-full no-wrap items-start"):
         },
     ).classes("grow").style("height: 85vh") # le damos una altura para que se vea bien en la pantalla y que crezca con la ventana del navegador
 
-
-ui.run(title="Metrorrey") #arranca la app con el titulo Metrorrey con un título en la pestaña del navegador
 
 with ui.dialog() as dialog_estacion, ui.card().classes("w-96"):
     nombre_estacion = ui.label("Estación").classes("text-lg font-bold")
@@ -62,7 +61,7 @@ def mostrar_info_estacion(estacion: str):
     proximos_trenes.clear()
 
     with proximos_trenes:
-        minutos_proximos = [3, 6, 9]  # Simulación de tiempos de llegada de trenes
+        minutos_proximos = [3, 6, 9]  #TODO: hacer bien la Simulación de tiempos de llegada de trenes
         for minutos in minutos_proximos:
             hora_llegada = (hora_actual + timedelta(minutes=minutos)).strftime("%H:%M")
             ui.label(f"Tren llegando en {minutos} min (aprox. {hora_llegada})").classes("text-sm")
@@ -95,15 +94,21 @@ def dibujar_red():
                     radius = 8
             else:
                 if (e.id_nodo, c.estacion_destino.id_nodo) not in ya_conexiones and (c.estacion_destino.id_nodo, e.id_nodo) not in ya_conexiones:
-                    mapa.generic_layer(name="polyline", args=[
+                    l = mapa.generic_layer(name="polyline", args=[
                          [(e.latitud, e.longitud), (c.estacion_destino.latitud, c.estacion_destino.longitud)],
                         {"color": COLORES[e.id_linea], "weight": 10}])
+                    l.run_method(":on", "'click'", "(e) => {e.originalEvent.stopPropagation(); window.console.log ('hola')}")
                     ya_conexiones.add((e.id_nodo, c.estacion_destino.id_nodo))
         mapa.generic_layer(name="circleMarker", args=[
                 (e.latitud, e.longitud),
                 {"radius": radius,  # transbordos más grandes
                 "color": "black", "fillColor": "white", "fillOpacity": 1, "weight": 2}])
-dibujar_red()                    
+
+async def page_load_dibujar_red():
+    await mapa.initialized()
+    dibujar_red()                   
+
+ui.timer(0, page_load_dibujar_red, once=True)
 
 capa_ruta = None #null
 
@@ -136,4 +141,6 @@ def calcular():
         with ui.timeline(side="right"):
             for n in res.estaciones:
                 ui.timeline_entry(title=n)
+
+ui.run(title="Metrorrey")
 

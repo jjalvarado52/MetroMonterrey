@@ -45,3 +45,7 @@ def dibujar_red(inicio : modelos.Estacion):
         dibujar_red(siguientes_lineas.pop()) #llamamos a la función dibujar_red con la siguiente estación de la lista de estaciones siguientes
 
 dibujar_red(redmetro.estaciones[1])     
+
+
+preventDefault();fire("contextmenu_sobre_estacion", new Map([["x", this.originalEvent.pageX], ["y", this.originalEvent.pageY], ["id", ' + str(e.id_nodo) + ']]), propagate?: Boolean)}
+
