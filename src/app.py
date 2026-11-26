@@ -1,146 +1,244 @@
+import json
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
 from nicegui import ui
-from datetime import datetime, timedelta
 
 import src.algoritmo as algoritmo
 import src.modelos as modelos
+from src.trenes import SimulacionTrenes
+from src.itinerario import CSS_ITINERARIO, partir_en_tramos, html_itinerario
 
+# La red se carga una sola vez y no se modifica, así que se puede compartir entre todos los usuarios
 redmetro = modelos.RedMetro(Path(__file__).parent / "datos.json")
-with ui.header().classes("items-center"): # creamos un header para que quede fijo en la parte superior de la pantalla
-    ui.label("Metrorrey · Planificador de rutas").classes("text-xl font-bold")#creamos un con el nombre de la app y le damos un tamaño de letra grande y negrita
-    ui.label("Planifica tu viaje en el metro de Monterrey").classes("text-sm text-gray-500") #creamos un subtitulo con un tamaño de letra pequeño y color gris
-with ui.row().classes("w-full no-wrap items-start"):
-    # columna izquierda: formulario de búsqueda
-    with ui.card().classes("w-96 shrink-0"): #crea una caja para el formulario de búsqueda y le da un ancho fijo y que no se encoja
-        ui.label("Buscar ruta").classes("text-lg font-bold")
-        lista_estaciones = {idx: val.nombre for idx, val in redmetro.estaciones.items()}
-        origen = ui.select(lista_estaciones, label="Origen", with_input=True).classes("w-full")
-        destino = ui.select(lista_estaciones, label="Destino", with_input=True).classes("w-full")
-        ui.separator()
-        ui.label("Opciones").classes("font-bold")
-        ascensor = ui.checkbox("Solo estaciones con ascensor")
-        hora = ui.input("Hora de salida", value="08:00")
-        ui.button("Calcular ruta", on_click=lambda:  calcular()).classes("w-full")
-        resultado = ui.column().classes("w-full")
-        ui.separator()
-        ui.label("Consultar estaciones").classes("text-lg font-bold")
-        select_estacion_info = ui.select(lista_estaciones, label="Elige estación", with_input=True).classes("w-full")  #TODO limpiar servicio :-(
-        ui.button("Ver próximos trenes", on_click=lambda: consultar_estaciones()).classes("w-full")
-    # Columna derecha: mapa
+simulacion = SimulacionTrenes(redmetro)  # horarios inventados a partir de las frecuencias, ver trenes.py
 
-    mapa = ui.leaflet(
-        center=(25.72, -100.305), #latitud y longitud de Monterrey para que quede centrado
-        zoom=13, # lo cerca que se ve el mapa al empezar
-        options={
-            "minZoom": 13, # no te puedes alejar mas de 13
-            "maxZoom": 17, #max zoom de 17
-            "maxBounds": [[25.60, -100.39], [25.82, -100.22]],  #limites del mapa para que no se pueda mover a otra ciudad
-            "maxBoundsViscosity": 1.0, # los límites son estrictos, no se puede salir del mapa
-        },
-    ).classes("grow").style("height: 85vh") # le damos una altura para que se vea bien en la pantalla y que crezca con la ventana del navegador
+COLORES = {1: "#f2c200", 2: "#2E9E44", 3: "#D62828"}  # TODO: el color en el JSON es muy redundante y si esta escrito en español, aun mas
+
+# El círculo blanco con el borde del color de la línea. El icono "subway" viene con la fuente de iconos de NiceGUI
+CSS_ICONOS = """
+.icono-estacion {
+    width: 100%; height: 100%; box-sizing: border-box;
+    border-radius: 50%; border: 3px solid; background: white;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,.4); cursor: pointer;
+}
+.icono-estacion i { font-size: 13px; color: #333; }
+.icono-estacion.transbordo i { font-size: 17px; }
+.icono-estacion:hover { transform: scale(1.2); }
+.icono-tren {
+    width: 100%; height: 100%; box-sizing: border-box; border-radius: 6px; border: 2px solid white;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,.6);
+}
+.icono-tren i { font-size: 14px; color: white; }
+"""
 
 
-with ui.dialog() as dialog_estacion, ui.card().classes("w-96"):
-    nombre_estacion = ui.label("Estación").classes("text-lg font-bold")
-    ui.separator()
+def ahora(hora_monterrey: bool = True) -> datetime:
+    # la app es para gente de Monterrey, así que por defecto usamos su hora. Se puede cambiar a la del
+    # ordenador porque desde España por la mañana allí es de madrugada y el metro está cerrado (útil en la presentación).
+    # En Windows hace falta 'pip install tzdata' para la zona de Monterrey; si no está, tiramos de la hora local
+    if hora_monterrey:
+        try:
+            return datetime.now(ZoneInfo("America/Monterrey"))
+        except ZoneInfoNotFoundError:
+            pass
+    return datetime.now()
 
-    ui.label("Tiempo real:").classes("font-bold text-blue-600")
-    proximos_trenes = ui.column().classes("w-full q-my-sm")
-    ui.separator()
 
-    ui.label("Horario programado:").classes("font-bold text-gray-700")
-    horario_programado = ui.scroll_area().classes("w-full q-my-sm")
+def segundos_del_dia(momento: datetime) -> int:
+    return momento.hour * 3600 + momento.minute * 60 + momento.second
 
-    ui.button("Cerrar", on_click=dialog_estacion.close).classes("w-full")
 
-def mostrar_info_estacion(estacion: str):
-    e = servicio.ESTACIONES[estacion]   #TODO solve servicio ahh cosa
-    titulo_estacion = f"Estación: {estacion}"
+def html_icono(nombre: str) -> str:
+    #El divIcon de Leaflet para una estación, en JS (por eso se devuelve como texto)
+    colores = [COLORES[l] for l in redmetro.lineas_de(nombre)]
+    if len(colores) == 1:
+        clase, tam = "icono-estacion", 22
+        estilo = f"border-color: {colores[0]};"
+    else:
+        # estación de transbordo: un poco más grande y el borde mitad de un color, mitad del otro
+        clase, tam = "icono-estacion transbordo", 28
+        estilo = (f"border-color: transparent; background: linear-gradient(white, white) padding-box, "
+                  f"linear-gradient(90deg, {colores[0]} 50%, {colores[1]} 50%) border-box;")
+    html = f'<div class="{clase}" style="{estilo}"><i class="material-icons">subway</i></div>'
+    # className vacío para quitar el cuadrado blanco que Leaflet pone por defecto; los anchor centran el icono en la estación
+    return (f"L.divIcon({{className: '', html: {json.dumps(html)}, iconSize: [{tam}, {tam}], "
+            f"iconAnchor: [{tam // 2}, {tam // 2}], popupAnchor: [0, -{tam // 2}], tooltipAnchor: [0, -{tam // 2}]}})")
 
-    hora_actual = datetime.now()
-    proximos_trenes.clear()
 
-    with proximos_trenes:
-        minutos_proximos = [3, 6, 9]  #TODO: hacer bien la Simulación de tiempos de llegada de trenes
-        for minutos in minutos_proximos:
-            hora_llegada = (hora_actual + timedelta(minutes=minutos)).strftime("%H:%M")
-            ui.label(f"Tren llegando en {minutos} min (aprox. {hora_llegada})").classes("text-sm")
+def html_popup(nombre: str, momento: datetime) -> str:
+    """Lo que sale al pinchar en una estación: cuándo llega el próximo tren en cada sentido."""
+    segundos = segundos_del_dia(momento)
+    filas = ""
+    for id_linea, hacia, espera in simulacion.proximos_trenes(nombre, segundos):
+        if espera is None:
+            texto = "sin más trenes hoy" if segundos >= modelos.APERTURA_MIN * 60 else "abre a las 05:00"
+        else:
+            minutos = int(espera // 60)
+            texto = "<b>llegando</b>" if minutos == 0 else f"<b>{minutos} min</b>"
+        filas += (f'<div style="margin-top:4px; display:flex; justify-content:space-between; gap:12px">'
+                  f'<span><span style="background:{COLORES[id_linea]};color:white;border-radius:4px;'
+                  f'padding:0 5px;font-weight:bold">L{id_linea}</span> → {hacia}</span><span>{texto}</span></div>')
+    return (f'<div style="font-size:14px"><b>{nombre}</b>{filas}'
+            f'<div style="color:gray;font-size:11px;margin-top:6px">Aprox. · son las {momento:%H:%M}</div></div>')
 
-    horario_programado.clear()
-    with horario_programado:
-        ui.label("Líneas que pasan por aquí: " + ", ".join(map(str, e["lineas"]))).classes("text-xs font-bold")
-        ui.label("• 05:00 - Inicio de servicio").classes("text-xs")
-        ui.label("• 06:00 a 09:30 - Frecuencia alta (cada 5 min)").classes("text-xs")
-        ui.label("• 10:00 a 14:30 - Frecuencia normal (cada 15 min)").classes("text-xs")
-        ui.label("• 17:00 a 21:00 - Hora punta (cada 5 min)").classes("text-xs")
-        ui.label("• 24:00 - Cierre de servicio").classes("text-xs")
 
-    dialog_estacion.open()
+def html_icono_tren(id_linea: int) -> str:
+    html = f'<div class="icono-tren" style="background:{COLORES[id_linea]}"><i class="material-icons">train</i></div>'
+    return f"L.divIcon({{className: '', html: {json.dumps(html)}, iconSize: [22, 22], iconAnchor: [11, 11]}})"  #json.dumps??
 
-def consultar_estaciones():
-    if not select_estacion_info.value:
-        ui.notify("Seleccione una estación", type="warning")
-        return
-    mostrar_info_estacion(select_estacion_info.value)             
 
-COLORES = {1: "#f2c200", 2: "#2E9E44", 3: "#D62828"}    #TODO: el color en el JSON es muy redundante y si esta escrito en español, aun mas
-
-ya_conexiones = set()
-def dibujar_red():
+def dibujar_red(mapa) -> dict:
+    """Pinta las líneas y pone un icono por estación. Devuelve {nombre: marcador} para poder configurarlos luego."""
+    ya_conexiones = set()  # para no dibujar dos veces el mismo tramo (A->B y B->A)
     for e in redmetro.estaciones.values():
-        radius = 5
         for c in e.conexiones:
-            if c.es_transbordo:
-                    radius = 8
-            else:
-                if (e.id_nodo, c.estacion_destino.id_nodo) not in ya_conexiones and (c.estacion_destino.id_nodo, e.id_nodo) not in ya_conexiones:
-                    l = mapa.generic_layer(name="polyline", args=[
-                         [(e.latitud, e.longitud), (c.estacion_destino.latitud, c.estacion_destino.longitud)],
-                        {"color": COLORES[e.id_linea], "weight": 10}])
-                    l.run_method(":on", "'click'", "(e) => {e.originalEvent.stopPropagation(); window.console.log ('hola')}")
-                    ya_conexiones.add((e.id_nodo, c.estacion_destino.id_nodo))
-        mapa.generic_layer(name="circleMarker", args=[
-                (e.latitud, e.longitud),
-                {"radius": radius,  # transbordos más grandes
-                "color": "black", "fillColor": "white", "fillOpacity": 1, "weight": 2}])
+            if not c.es_transbordo and (c.estacion_destino.id_nodo, e.id_nodo) not in ya_conexiones:
+                mapa.generic_layer(name="polyline", args=[
+                    [(e.latitud, e.longitud), (c.estacion_destino.latitud, c.estacion_destino.longitud)],
+                    {"color": COLORES[e.id_linea], "weight": 10}])
+                ya_conexiones.add((e.id_nodo, c.estacion_destino.id_nodo))
 
-async def page_load_dibujar_red():
+    # un marcador por estación (no por nodo), así las de transbordo no salen dos veces
+    marcadores = {}
+    for nombre, nodos in redmetro.estaciones_por_nombre.items():
+        marcadores[nombre] = mapa.marker(latlng=(nodos[0].latitud, nodos[0].longitud))
+    return marcadores
+
+
+def configurar_marcadores(marcadores: dict):
+    # Esto solo se puede hacer cuando el mapa ya está cargado en el navegador (si no, NiceGUI ignora las llamadas).
+    # Los métodos con ':' delante reciben código JS en vez de valores normales
+    for nombre, marcador in marcadores.items():
+        marcador.run_method(":setIcon", html_icono(nombre))
+        marcador.run_method("bindTooltip", nombre, {"direction": "top"})  # hover -> nombre
+        marcador.run_method("bindPopup", f"<b>{nombre}</b>", {"minWidth": 310})  # el contenido de verdad se pone al hacer clic
+        # al hacer clic quitamos el tooltip (si no se queda debajo del popup) y avisamos a Python
+        # con un evento propio, que lo recoge ui.on('estacion_click', ...)
+        marcador.run_method(":on", "'click'",
+                            f"(e) => {{ e.target.closeTooltip(); emitEvent('estacion_click', {json.dumps(nombre)}); }}")
+
+
+@ui.page("/")  # cada usuario que abre la página tiene sus propios controles y su propia ruta
+async def pagina_principal():
+    ui.add_css(CSS_ICONOS)
+    ui.add_css(CSS_ITINERARIO)
+    with ui.header().classes("items-center"):  # header fijo en la parte superior de la pantalla
+        ui.label("Metrorrey · Planificador de rutas").classes("text-xl font-bold")
+        ui.label("Planifica tu viaje en el metro de Monterrey").classes("text-sm text-gray-500")
+
+    nombres = redmetro.nombres_estaciones()  # cada estación una sola vez (también las de transbordo)
+    estado = {"capas_ruta": []}  # capas de la ruta dibujada, para poder borrarlas en la siguiente búsqueda
+
+    with ui.row().classes("w-full no-wrap items-start"):
+        # columna izquierda: formulario de búsqueda
+        with ui.card().classes("w-96 shrink-0"):
+            ui.label("Buscar ruta").classes("text-lg font-bold")
+            origen = ui.select(nombres, label="Origen", with_input=True).classes("w-full")
+            destino = ui.select(nombres, label="Destino", with_input=True).classes("w-full")
+            ui.separator()
+            ui.label("Opciones").classes("font-bold")
+            ascensor = ui.checkbox("Solo estaciones con ascensor")
+            hora = ui.input("Hora de salida (HH:MM)", value="08:00")
+            ver_trenes = ui.switch("Ver trenes en el mapa", value=True)
+            hora_mty = ui.switch("Usar hora de Monterrey", value=True)
+            ui.button("Calcular ruta", on_click=lambda: calcular()).classes("w-full")
+            resultado = ui.column().classes("w-full")
+
+        # columna derecha: mapa
+        mapa = ui.leaflet(
+            center=(25.72, -100.305),  # latitud y longitud de Monterrey para que quede centrado
+            zoom=13,
+            options={
+                "minZoom": 13,
+                "maxZoom": 17,
+                "maxBounds": [[25.60, -100.39], [25.82, -100.22]],  # que no se pueda mover a otra ciudad
+                "maxBoundsViscosity": 1.0,
+            },
+        ).classes("grow").style("height: 85vh")
+    marcadores = dibujar_red(mapa)
+
+    def estacion_pulsada(e):
+        # e.args es el nombre que mandamos desde JS; calculamos el popup en ese momento para que la hora sea la actual
+        nombre = e.args
+        if nombre in marcadores:
+            marcadores[nombre].run_method("setPopupContent", html_popup(nombre, ahora(hora_mty.value)))
+
+    ui.on("estacion_click", estacion_pulsada)
+
+    def calcular():
+        resultado.clear()  # limpia el resultado anterior
+        for capa in estado["capas_ruta"]:
+            mapa.remove_layer(capa)  # borra la ruta dibujada anteriormente
+        estado["capas_ruta"] = []
+
+        if not origen.value or not destino.value:
+            ui.notify("Elige origen y destino", type="warning"); return
+        if origen.value == destino.value:
+            ui.notify("Origen y destino son la misma estación", type="warning"); return
+        try:
+            minutos = modelos.hora_a_minutos(hora.value)
+        except ValueError as error:
+            ui.notify(str(error), type="warning"); return
+        if not modelos.en_servicio(minutos):
+            ui.notify("El metro no tiene servicio a esa hora (05:00 - 24:00)", type="warning"); return
+
+        nivel = 1 if ascensor.value else 0  # TODO: confirmar qué significa cada nivel (0, 1, 2) del JSON
+        buscador = algoritmo.Buscador_A_estrella(redmetro)
+        res = buscador.buscar(origen.value, destino.value, minutos, nivel)
+        if res is None:
+            ui.notify("No existe ruta con esas condiciones (accesibilidad u horario de cierre)", type="negative"); return
+        if minutos + res.tiempo_total_min > modelos.CIERRE_MIN:
+            ui.notify("Ojo: llegarías después del cierre del metro (24:00)", type="warning")
+
+        # La ruta en azul, gordita y con las puntas redondeadas. Debajo va otra línea blanca un poco más
+        # ancha que hace de borde, para que se distinga bien encima de los colores de las líneas.
+        # Las estaciones y los trenes son marcadores y Leaflet siempre los pinta por encima de las líneas,
+        # así que la ruta no los tapa.
+        puntos = [(e.latitud, e.longitud) for e in res.estaciones]
+        redondo = {"lineCap": "round", "lineJoin": "round"}
+        estado["capas_ruta"] = [
+            mapa.generic_layer(name="polyline", args=[puntos, {"color": "white", "weight": 16, "opacity": 0.9, **redondo}]),
+            mapa.generic_layer(name="polyline", args=[puntos, {"color": "#1a73e8", "weight": 10, "opacity": 1, **redondo}]),
+        ]
+        # encuadramos el mapa en la ruta, con un poco de margen
+        lats, lons = [p[0] for p in puntos], [p[1] for p in puntos]
+        mapa.run_map_method("fitBounds", [[min(lats), min(lons)], [max(lats), max(lons)]], {"padding": [60, 60]})
+
+        with resultado:
+            # sanitize=False porque el HTML lo generamos nosotros (y los nombres van escapados)
+            ui.html(html_itinerario(res, partir_en_tramos(res, simulacion), COLORES), sanitize=False).classes("w-full")
+
+    trenes_en_mapa = {}  # id del tren -> su marcador, para moverlo en vez de crearlo cada vez
+
+    def actualizar_trenes():
+        en_marcha = simulacion.trenes_en_marcha(segundos_del_dia(ahora(hora_mty.value))) if ver_trenes.value else []
+        siguen = set()
+        with mapa:  # hace falta para poder crear capas desde un timer
+            for tren in en_marcha:
+                siguen.add(tren.id_tren)
+                if tren.id_tren in trenes_en_mapa:
+                    trenes_en_mapa[tren.id_tren].move(tren.latitud, tren.longitud)
+                else:
+                    # el tren va por debajo de las estaciones: si no, cuando pasa por una tapa el icono y no se puede pinchar
+                    m = mapa.marker(latlng=(tren.latitud, tren.longitud), options={"zIndexOffset": -1000})
+                    m.run_method(":setIcon", html_icono_tren(tren.id_linea))
+                    m.run_method("bindTooltip", f"Línea {tren.id_linea} hacia {tren.hacia}", {"direction": "top"})
+                    trenes_en_mapa[tren.id_tren] = m
+        # los que ya han llegado a la cabecera (o si se ha apagado el switch) se quitan
+        for id_tren in list(trenes_en_mapa):
+            if id_tren not in siguen:
+                mapa.remove_layer(trenes_en_mapa.pop(id_tren))
+
+    # esperamos a que el mapa esté listo en el navegador y entonces ponemos iconos, tooltips y clics
     await mapa.initialized()
-    dibujar_red()                   
+    configurar_marcadores(marcadores)
+    actualizar_trenes()
+    ui.timer(1.0, actualizar_trenes)  # cada segundo recolocamos los trenes
+    hora_mty.on_value_change(lambda: actualizar_trenes())
 
-ui.timer(0, page_load_dibujar_red, once=True)
 
-capa_ruta = None #null
-
-
-def calcular():
-    redmetro.set_hora_salida(hora.value) #actualiza la hora de salida en el objeto redmetro con la hora que el usuario ha introducido en el formulario
-    global capa_ruta #convierte la variable capa_ruta en global para poder modificarla dentro de la función
-    ui.notify(f" {origen.value}  to {destino.value}", type="warning"); 
-    if origen.value == None or not destino.value:
-        ui.notify("Elige origen y destino", type="warning"); return #despliega un mensaje de advertencia si no se elige origen o destino
-    if origen.value == destino.value:
-        ui.notify("Origen y destino son la misma estación", type="warning"); return #despliega un mensaje de advertencia si origen y destino son la misma estación
-    buscador = algoritmo.Buscador_A_estrella(redmetro) #crea un objeto de la clase Buscador_A_estrella con la red de metro cargada desde el archivo JSON
-    res = buscador.algoritmo(origen.value, destino.value, ascensor.value) #le pedimos al servicio que nos calcule la ruta con los parámetros que le pasamos (origen, destino, y ascensor)
-    resultado.clear() # limpia el resultado anterior para que no se acumulen los resultados de varias búsquedas
-    if capa_ruta:
-        mapa.remove_layer(capa_ruta) # si habia ua ruta dibujada anteriormente, la borramos para que no se acumulen
-    if res is None:
-        ui.notify("No existe ruta con esas condiciones", type="negative"); return # otro warning
-
-    puntos = []
-    print(f"Ruta: {res}")
-    for n in res:
-        e = redmetro.obtener_estacion(n)
-        puntos.append((e.latitud, e.longitud)) #listado de puntos que forman la ruta, para dibujarla en el mapa (append es como arraylist.add)
-
-    capa_ruta = mapa.generic_layer(name="polyline", args=[puntos, {"color": "#1E2123", "weight": 9, "opacity": 0.8}]) #dibuja una linea azul que pasa por los puntos de la ruta
-    with resultado:
-        ui.label(f"⏱ {res.tiempo_total_min:.0f} min · {len(res.transbordos)} transbordo(s)").classes("font-bold") #formato del resultado de la ruta 
-        with ui.timeline(side="right"):
-            for n in res.estaciones:
-                ui.timeline_entry(title=n)
-
-ui.run(title="Metrorrey")
-
+if __name__ in {"__main__", "__mp_main__"}:
+    ui.run(title="Metrorrey")  # arranca la app con el título Metrorrey en la pestaña del navegador

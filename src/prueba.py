@@ -1,51 +1,64 @@
-from anyio import Path
+"""Pruebas del A*. Ejecutar desde la raíz del proyecto con:  python -m src.prueba"""
+from pathlib import Path
+
 import src.algoritmo as algoritmo
-import src.servicio as servicio
-from src.modelos import RedMetro
+from src.modelos import RedMetro, hora_a_minutos
 
-hora = "08:00"
-buscador = algoritmo.Buscador_A_estrella(RedMetro(Path(__file__).parent / "datos.json", hora)) #crea un objeto de la clase Buscador_A_estrella con la red de metro cargada desde el archivo JSON
-res = buscador.algoritmo(1, 17, 0) #le pedimos al servicio que nos calcule la ruta con los parámetros que le pasamos (origen, destino, y ascensor)
-puntos = []
-print(f"Ruta: {res}")
+red = RedMetro(Path(__file__).parent / "datos.json")
+buscador = algoritmo.Buscador_A_estrella(red)
+nombres = red.nombres_estaciones()
 
 
-redmetro = modelos.RedMetro(Path(__file__).parent / "datos.json", hora.value)
-COLORES = {1: "#f2c200", 2: "#2E9E44", 3: "#D62828"}    #TODO: el color en el JSON es muy redundante y si esta escrito en español, aun mas
+class SinHeuristica(algoritmo.Buscador_A_estrella):
+    """Con h(n) = 0 el A* es Dijkstra, que siempre da el óptimo. Sirve de referencia."""
+    def heuristica(self, estacion):
+        return 0.0
 
 
-ya = set()# ya = ya dibujadas para no dibujar dos veces la misma conexión (set() es un conjunto vacío)
-siguientes_lineas = set()
-lineas_dibujadas = set()
-def dibujar_red(inicio : modelos.Estacion):
-    sig : modelos.Estacion = inicio #tomamos la primera estación para empezar a dibujar la red
-    sigo : bool = 1
-    while(sigo):
-        sigo = 0
-        if sig.id_nodo not in ya:   #para no dibujar dos veces una estacion
-                mapa.generic_layer(name="circleMarker", args=[
-                        (sig.latitud, sig.longitud),
-                        {"radius": 5,  # transbordos más grandes
-                        "color": "black", "fillColor": "white", "fillOpacity": 1, "weight": 2}])
-                ya.add(sig.id_nodo)
+dijkstra = SinHeuristica(red)
 
-        for c in sig.conexiones:
-            if (not c.estacion_destino in ya):
-                if(c.estacion_destino.id_nodo == sig.id_nodo and not( c.estacion_destino.id_linea in lineas_dibujadas or c.estacion_destino.id_linea in siguientes_lineas)): #si la estación destino no es la misma que la actual y no ha sido dibujada antes
-                    lineas_dibujadas.add(c.estacion_destino.id_linea) #la agregamos a la lista de lineas dibujadas para no dibujarla otra vez
-                    siguientes_lineas.add(c.estacion_destino) #la agregamos a la lista de estaciones siguientes para dibujarla después
-                else:
-                    mapa.generic_layer(name="polyline", args=[
-                        [(sig.latitud, sig.longitud), (c.estacion_destino.latitud, c.estacion_destino.longitud)],
-                        {"color": COLORES[1], "weight": 10}])
-                    sig = c.estacion_destino
-                    sigo = 1
+# 1) Ejemplo concreto
+res = buscador.buscar("Talleres", "Santa Lucía", hora_a_minutos("08:00"))
+print(f"Talleres -> Santa Lucía: {res.tiempo_total_min:.1f} min, transbordos en {res.transbordos}, llegada {res.hora_llegada}")
+print("  " + " -> ".join(res.nombres))
 
-    for n in siguientes_lineas: #dibujamos las estaciones siguientes que no han sido dibujadas una vez hemos terminado de pintar la linea completa
-        dibujar_red(siguientes_lineas.pop()) #llamamos a la función dibujar_red con la siguiente estación de la lista de estaciones siguientes
+# 2) Para todos los pares y varias horas: el A* da el mismo coste que Dijkstra (óptimo) y expande menos nodos
+errores = 0
+exp_a, exp_d = 0, 0
+for hora in ["06:30", "12:00", "23:30"]:
+    m = hora_a_minutos(hora)
+    for o in nombres:
+        for d in nombres:
+            if o == d:
+                continue
+            a, b = buscador.buscar(o, d, m), dijkstra.buscar(o, d, m)
+            if a is None and b is None:
+                continue  # los dos coinciden: no hay ruta (p. ej. el transbordo sería después del cierre)
+            if a is None or b is None or abs(a.tiempo_total_seg - b.tiempo_total_seg) > 1e-6:
+                errores += 1
+                print("DISTINTO:", hora, o, d)
+            else:
+                exp_a += a.nodos_expandidos
+                exp_d += b.nodos_expandidos
+print(f"Pares comprobados con errores: {errores}")
+print(f"Nodos expandidos en total: A* {exp_a} vs Dijkstra {exp_d}")
 
-dibujar_red(redmetro.estaciones[1])     
+# 3) h(n) es consistente: h(n) <= c(n, m) + h(m) en todas las aristas y para cualquier destino.
+#    (c sin contar la espera, que solo puede sumar). Consistente => admisible => el A* da el óptimo.
+inconsistencias = 0
+for d in nombres:
+    buscador.destinos = red.estaciones_por_nombre[d]
+    for n in red.estaciones.values():
+        for c in n.conexiones:
+            if buscador.heuristica(n) > c.tiempo_segundos + buscador.heuristica(c.estacion_destino) + 1e-9:
+                inconsistencias += 1
+print(f"Aristas donde h no es consistente: {inconsistencias}")
 
-
-preventDefault();fire("contextmenu_sobre_estacion", new Map([["x", this.originalEvent.pageX], ["y", this.originalEvent.pageY], ["id", ' + str(e.id_nodo) + ']]), propagate?: Boolean)}
-
+# 4) Horas no válidas
+for h in ["25:00", "8", "ab:cd", "12:60"]:
+    try:
+        hora_a_minutos(h)
+        print("ERROR, se aceptó", h)
+    except ValueError:
+        pass
+print("Validación de horas OK")
