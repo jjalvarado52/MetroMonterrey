@@ -159,12 +159,54 @@ async def pagina_principal():
             },
         ).classes("grow").style("height: 85vh")
     marcadores = dibujar_red(mapa)
+    
+    with ui.dialog() as dialog_estacion, ui.card().classes("w-96"):
+        titulo_estacion = ui.label("Estacion").classes("text-lg font-bold")
+        ui.separator()
+        ui.label("Próximos trenes").classes("text-blue-700 font-bold")
+        lista_proximos_trenes = ui.column().classes("w-full gap-1")
+        ui.separator()
+        ui.label("Horarios programados").classes("text-blue-700 font-bold")
+        lista_horarios_programados = ui.scroll_area().classes("w-full h-40 border rounded p-2")
+        ui.button("Cerrar", on_click = dialog_estacion.close).classes("w-full q-mt-sm")
+
+    def abrir_horario_estacion(nombre : str, momento : datetime):
+        titulo_estacion.text = f"{nombre} · {momento: %H:%M}"
+        segundos = segundos_del_dia(momento)
+        lista_proximos_trenes.clear()
+        with lista_proximos_trenes:
+            proximos_trenes = simulacion.proximos_trenes(nombre, segundos)
+            if not proximos_trenes:
+                ui.label("No hay trenes próximamente").classes("text-sm text-gray-500")
+            else:
+                for linea, hacia, espera in proximos_trenes:
+                    minutos = int(espera//60)
+                    if minutos == 0:
+                        texto_espera = "LLegando ahora"
+                    else:
+                        texto_espera = f"En {minutos} min"
+                    ui.label(f"Tren de línea {linea} hacia {hacia}: {texto_espera}").classes("text-sm")
+        lista_horarios_programados.clear()
+        with lista_horarios_programados:
+            for id_linea in redmetro.lineas_de(nombre):
+                linea = redmetro.lineas[id_linea]
+                ui.label(f"Linea {id_linea} ({linea.color})").classes("text-xs font-bold q-mt-xs")
+                for tramo in linea.frecuencias:
+                    minutos = tramo["segundos"]//60
+                    ui.label(f"· {tramo["inicio"]} - {tramo["fin"]}: cada {minutos} min")
+                for tramo_hora_punta in linea.frecuencias_hora_punta:
+                    minutos_hora_punta = tramo_hora_punta["segundos"]//60
+                    ui.label(f"· {tramo_hora_punta["inicio"]} - {tramo_hora_punta["fin"]}: cada {minutos_hora_punta} min")
+
+        dialog_estacion.open()
 
     def estacion_pulsada(e):
         # e.args es el nombre que mandamos desde JS; calculamos el popup en ese momento para que la hora sea la actual
         nombre = e.args
         if nombre in marcadores:
-            marcadores[nombre].run_method("setPopupContent", html_popup(nombre, ahora(hora_mty.value)))
+            momento_actual = ahora(hora_mty.value)
+            marcadores[nombre].run_method("setPopupContent", html_popup(nombre, momento_actual))
+            abrir_horario_estacion(nombre, momento_actual)
 
     ui.on("estacion_click", estacion_pulsada)
 
