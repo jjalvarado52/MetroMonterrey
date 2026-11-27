@@ -9,7 +9,7 @@ lo que calcula el algoritmo cuadran.
 from bisect import bisect_left
 from dataclasses import dataclass
 
-from .modelos import RedMetro, Estacion, APERTURA_MIN, CIERRE_MIN
+from modelos import RedMetro, Estacion, TramoHorario, APERTURA_MIN, CIERRE_MIN
 
 
 @dataclass
@@ -74,7 +74,7 @@ class SimulacionTrenes:
         salidas, t = [], APERTURA_MIN * 60
         while t < CIERRE_MIN * 60:
             salidas.append(t)
-            t += linea.frecuencia_segundos(int(t // 60))
+            t += linea.frecuencias(int(t // 60))
         return salidas
 
     def proximos_trenes(self, nombre: str, segundos_del_dia: float) -> list[tuple[int, str, float | None]]:

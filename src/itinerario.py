@@ -7,9 +7,9 @@ línea, punteada en gris cuando toca andar) y el texto.
 from dataclasses import dataclass
 from html import escape
 
-from .algoritmo import Ruta
-from .modelos import Estacion, minutos_a_hora, TIEMPO_TRANSBORDO_SEG
-from .trenes import SimulacionTrenes
+from algoritmo import Ruta
+from modelos import Estacion, minutos_a_hora, TIEMPO_TRANSBORDO_SEG
+from trenes import SimulacionTrenes
 
 CSS_ITINERARIO = """
 .itin { width: 100%; font-size: 14px; }

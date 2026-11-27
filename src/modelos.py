@@ -1,8 +1,9 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional, Union
 import json
 import math
+from datetime import time
 from collections import defaultdict
 
 # --- Parámetros del modelo de tiempos (supuestos, hay que justificarlos/referenciarlos en la memoria) ---
@@ -41,40 +42,68 @@ def minutos_a_hora(minutos: float) -> str:
     minutos = int(round(minutos)) % (24 * 60)
     return f"{minutos // 60:02d}:{minutos % 60:02d}"
 
+def tiempo_minimo(distancia_media: float) -> float:
+    tiempo2 = distancia_media / (VELOCIDAD_MAXIMA_KMH/3.6)
+    return tiempo2
+
+def _a_hora(texto_sacado: str) -> time:
+    """Queremos convertir un texto como 07:00 en un objeto de time, para luego operar mas comodamente"""
+    """Hay un caso especial que tenemos que considerar, que es las 24:00 que sale en el json de datos, 
+    pero datetime no lo procesa. Por lo tanto, lo capturamos y lo llamamos como time.max, osea hora maxima que es el final del dia"""
+    if texto_sacado == "24:00":
+        return time.max
+    return time.fromisoformat(texto_sacado)
+
 
 def en_servicio(minutos: int) -> bool:
     return APERTURA_MIN <= minutos < CIERRE_MIN
 
+@dataclass
+class TramoHorario:
+    """Esta clase representa una franja/seccion del json, entre dos horas"""
+    hora_inicio: time
+    hora_fin: time
+    frecuencia_segundos: float
+    """Lo que nos interesa es la frenquencia en el intervalo, osea cada cuanto pasa el tren entre el rando de horas"""
+
+    def contiene(self, hora:time) -> bool:
+        """La funcion contiene la usamos para ver si la hora deseada case dentro de la franja"""
+        return self.hora_inicio <= hora < self.hora_fin
+    """Podemos ver que solo por uno de los dos lados tenemos puesto es =, esto es porque una hora
+    no puede estar en dos franjas, por ejemplo las 10:00, por lo tanto la dejamos en la franja de encima siempre."""
 
 @dataclass
 class Linea:
     id_linea: int
     color: str
-    frecuencias: list[dict]              # tramos {'inicio', 'fin', 'segundos'}
-    frecuencias_hora_punta: list[dict]   # tramos de hora punta, tienen prioridad sobre los normales
+    frecuencias: list[TramoHorario] = field(default_factory=list) # tramos {'inicio', 'fin', 'segundos'}
+    frecuencias_punta: list[TramoHorario] = field(default_factory=list) # tramos de hora punta, tienen prioridad sobre los normales
 
-    def tramo_actual(self, minutos: float) -> Optional[dict]:
-        """Tramo horario en el que cae esa hora. Los de hora punta van primero porque mandan sobre los normales."""
-        for tramos in (self.frecuencias_hora_punta, self.frecuencias):
-            for tramo in tramos:
-                if hora_a_minutos(tramo["inicio"]) <= minutos < hora_a_minutos(tramo["fin"]):
-                    return tramo
-        return None
-
-    def frecuencia_segundos(self, minutos: int) -> Optional[float]:
-        """Cada cuántos segundos pasa un tren a esa hora. None si a esa hora no hay servicio."""
-        tramo = self.tramo_actual(minutos)
-        return tramo["segundos"] if tramo else None
+    # Dada una hora, nos da cada cuantos segundos pasa un tren
+    # Priorizando primero la hora punta y luego las franjas horarias, si hay ambas gana la hora punta
+    def intervalo_segundos(self, hora:time) -> float:
+        for tramo in self.frecuencias_punta + self.frecuencias:
+            if tramo.contiene(hora):
+                return tramo.frecuencia_segundos
+        raise ValueError(f"La linea {self.id_linea} no tiene servicio a las {hora.strftime('%H:%M')}")
+        # Ponemos un error para las horas que no hay ninguno, asi se sabe porque no devuelve nada
+    
+    # TODO: probablemente borrar esto
+    # El tiempo medio de espera lo calculamos como la mitad, esto es porque tu cuando llegas al anden
+    # Pueden quedar 0 segundos o a veces 600, por lo tanto cogemos la media. 
+    def espera_medio_segundos(self, hora: time) -> float:
+        return self.intervalo_segundos(hora) / 2
+    
 
 
 class Estacion:
-    def __init__(self, id_nodo: int, nombre: str, latitud: float, longitud: float, id_linea: int, nivel_de_accesibilidad: int):
+    def __init__(self, id_nodo: int, nombre: str, latitud: float, longitud: float, id_linea: int, nivel_accesibilidad: int):
         self.id_nodo: int = id_nodo
         self.nombre: str = nombre
         self.latitud: float = latitud
         self.longitud: float = longitud
         self.id_linea: int = id_linea
-        self.nivel_de_accesibilidad: int = nivel_de_accesibilidad  # 0, 1 o 2 según el JSON
+        self.nivel_accesibilidad: int = nivel_accesibilidad  # 0, 1 o 2 según el JSON
         self.conexiones: list[Conexion] = []
 
     def __repr__(self) -> str:
@@ -113,9 +142,16 @@ class RedMetro:
     def desde_json(self, ruta_archivo):
         with open(ruta_archivo, encoding="utf-8") as f:
             datos = json.load(f)
+
         for linea in datos['lineas']:
-            self.agregar_linea(Linea(linea['numero'], linea['color'], linea['frecuencias'],
-                                     linea.get('frecuencias_hora_punta', [])))
+            frecuencias = []
+            for t in linea["frecuencias"]:
+                frecuencias.append(TramoHorario(_a_hora(t['inicio']), _a_hora(t['fin']), t['segundos']))
+            frecuencias_punta = []
+            for t in linea.get("Frecuencias_hora_punta", []):
+                frecuencias_punta.append(TramoHorario(_a_hora(t['inicio']), _a_hora(t['fin']), t['segundos']))
+            self.agregar_linea(Linea(linea["numero"], linea['color'], frecuencias, frecuencias_punta))
+            # Para cada franja del JSON queremos crear un tramo horario, el resultado es una lista con la franja        
 
         # Un nodo por cada (estación, línea)
         id = 0
@@ -130,6 +166,7 @@ class RedMetro:
         for datos_estacion in datos['estaciones']:
             for linea in datos_estacion['lineas']:
                 origen = self.buscar_estacion(datos_estacion['nombre'], linea)
+                if origen is None: raise ValueError(F"Se intentó agregar una conexión a la estación {datos_estacion['nombre']} que no existe en la carga del json")
                 for nombre_vecina in datos_estacion['conexion']:
                     vecina = self.buscar_estacion(nombre_vecina, linea)
                     if vecina:
@@ -137,6 +174,7 @@ class RedMetro:
                 for otra_linea in datos_estacion['lineas']:
                     if otra_linea != linea:
                         otra = self.buscar_estacion(datos_estacion['nombre'], otra_linea)
+                        if otra is None: raise ValueError(F"Se intentó agregar un transbordo a la estación {datos_estacion['nombre']} que no existe en la carga del json")
                         origen.agregar_conexion(otra, TIEMPO_TRANSBORDO_SEG, True)
 
     @staticmethod
@@ -169,3 +207,9 @@ class RedMetro:
             if est_linea.id_linea == linea:
                 return est_linea
         return None
+
+    def ids_estaciones(self, nombre: str) -> set[int]:
+            ids = set()
+            for estacion in self.estaciones_por_nombre.get(nombre, []):
+                ids.add(estacion.id_nodo)
+            return ids

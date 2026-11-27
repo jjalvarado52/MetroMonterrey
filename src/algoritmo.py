@@ -1,10 +1,8 @@
-from dataclasses import dataclass, field
 from typing import Optional
+from modelos import RedMetro, Conexion, Estacion, tiempo_minimo, distancia_km, minutos_a_hora, _a_hora
+from dataclasses import dataclass, field
 import heapq
-
-from .modelos import RedMetro, Estacion, distancia_km, minutos_a_hora, VELOCIDAD_MAXIMA_KMH
-
-
+from datetime import time
 @dataclass
 class Ruta:
     """Resultado de una búsqueda, con todo lo que necesita la interfaz."""
@@ -31,85 +29,124 @@ class Ruta:
             if not res or res[-1] != e.nombre:
                 res.append(e.nombre)
         return res
-
-
+    
 class Buscador_A_estrella:
     def __init__(self, red_metro: RedMetro):
         self.red_metro = red_metro
 
-    def espera_media(self, id_linea: int, minuto: float) -> Optional[float]:
-        """Espera media en el andén = la mitad de la frecuencia de paso. None si la línea no tiene servicio."""
-        frecuencia = self.red_metro.lineas[id_linea].frecuencia_segundos(int(minuto))
-        return None if frecuencia is None else frecuencia / 2
-
-    def buscar(self, nombre_origen: str, nombre_destino: str, hora_salida_min: int,
-               nivel_accesibilidad: int = 0) -> Optional[Ruta]:
-        """A* desde una estación a otra (por nombre). Las estaciones de transbordo tienen un nodo por línea,
-        así que todos los nodos del origen son posibles inicios y todos los del destino son metas."""
-        accesible = lambda e: e.nivel_de_accesibilidad >= nivel_accesibilidad
-        origenes = [e for e in self.red_metro.estaciones_por_nombre[nombre_origen] if accesible(e)]
-        destinos = {e.id_nodo for e in self.red_metro.estaciones_por_nombre[nombre_destino] if accesible(e)}
-        if not origenes or not destinos:
-            return None
-        self.destinos = [self.red_metro.obtener_estacion(i) for i in destinos]
-
-        # Lista abierta: cola de prioridad por f(n) = g(n) + h(n). Lista cerrada: conjunto (pertenencia en O(1)).
-        abierta: list[tuple[float, int]] = []
-        g_actual: dict[int, float] = {}       # g(n): mejor coste (segundos) conocido hasta cada nodo
-        precedido_por: dict[int, int] = {}    # para reconstruir el camino
+    def algoritmo(self, ids_origen: set[int], ids_destino: set[int], hora: time, nivel_accesibilidad) -> tuple[list[Estacion], list[str], float]:
+        # Implementación del algoritmo A* para encontrar la ruta óptima en el grafo
+        # Retorna una lista de id_nodo que representa la ruta encontrada.
+        
+        # Declaramos la lista abierta que será una lista por prioridad (heapq) y 
+        # la cerrada que será un conjunto (nos interesa estudiar la pertenencia)
+        abierta: list[tuple[float, int]] = [] # La clave es la función f(n) (coste total estimado)
+        g_actual: dict[int, float] = {} # Aquí guardamos el coste acumulado para cada nodo conocido g(n)
+        precedido_por: dict[int,int] = {} # Guardamos qué nodo precede al actual en la ruta más corta encontrada
         cerrada: set[int] = set()
+        # Como la meta puede ser un conjunto de nodos ya que hay estaciones con dos lineas, solo queremos un nodo de destino
+        # Por lo tanto, como un set no se puede indexar lo convertimos en algo que se puede recorrer y con next cogemos el primero
+        id_meta = next(iter(ids_destino))
+        for id_origen in ids_origen:
+            # Recorre todos los nodos de la estacion de origen. Dependiendo si es normal o de transbordo tienen numeros diferentes
+            g_actual[id_origen] = self.espera_inicial(id_origen, hora)
+            # Metemos el nodo en la lista con su prioridad f = g + h, nos permite ordenar A* el algoritmo
+            heapq.heappush(abierta, (g_actual[id_origen] + self.heuristica(id_origen, id_meta), id_origen))
 
-        # g(origen) = espera media al primer tren de esa línea
-        for e in origenes:
-            espera = self.espera_media(e.id_linea, hora_salida_min)
-            if espera is None:
-                continue  # esa línea no tiene servicio a esa hora
-            g_actual[e.id_nodo] = espera
-            heapq.heappush(abierta, (espera + self.heuristica(e), e.id_nodo))
-
-        expandidos = 0
-        while abierta:
+        while abierta: # Mientras la lista abierta no esté vacía
+            # Sacamos el nodo con menor f(n) de la lista abierta
             f_n, id_actual = heapq.heappop(abierta)
-            if id_actual in cerrada:
-                continue  # borrado perezoso: era una entrada antigua con peor f(n)
-            if id_actual in destinos:
-                ruta = self.reconstruir_ruta(id_actual, precedido_por)
-                transbordos = [ruta[i].nombre for i in range(1, len(ruta)) if ruta[i].nombre == ruta[i - 1].nombre]
-                tiempos = [g_actual[e.id_nodo] for e in ruta]
-                return Ruta(ruta, g_actual[id_actual], hora_salida_min, transbordos, expandidos, tiempos)
+            if id_actual in cerrada: continue # Borrado perezoso mencionado abajo
+            if id_actual in ids_destino:
+                # Hemos llegado al destino, reconstruimos la ruta y la devolvemos
+                est_ruta, transbordos = self.reconstruir_ruta(id_actual, precedido_por)
+                return est_ruta, transbordos, g_actual[id_actual]
             cerrada.add(id_actual)
-            expandidos += 1
             estacion = self.red_metro.obtener_estacion(id_actual)
+            if estacion is None:
+                raise ValueError(f"No se encontró la estación con id_nodo {id_actual}") # Hemos llegado a un id_nodo que no corresponde a ninguna estación, error
+            conexiones = estacion.conexiones
+            for conexion in conexiones:
+                id_vecino = conexion.estacion_destino.id_nodo
+                vecino : Optional[Estacion] = self.red_metro.obtener_estacion(id_vecino)
+                if vecino is None: raise ValueError(F"el método algoritmo ha intentado explorar la estación {id_vecino} por id que no existe")
+                if id_vecino in cerrada or (conexion.es_transbordo and nivel_accesibilidad > vecino.nivel_accesibilidad):
+                    continue # Saltamos el nodo ya visitado o el trasbordo no accesible
+                g_tentativa = g_actual[id_actual] + self.coste_conexion(conexion, hora) # Calculamos la g tentativa del vecino actual
+                # Si no conocíamos ningún camino al nodo vecino (no hemos registrado su peso en g) o este camino es mejor
+                if id_vecino not in g_actual or g_tentativa < g_actual[id_vecino]: #
+                    # Añadimos el nodo vecino a la lista abierta con su nuevo f(n) y registramos/actualizamos el valor de g.
+                    # Si ya conocíamos un camino hasta este nodo y por tanto ya había un par en la lista abieta que lo tenía como valor,
+                    # no es eficiente borrarlo ahora (tendríamos que recorrer la lista linealmente), por lo que aplicamos borrado perezoso
+                    # dado que el algoritmo nos garantiza que saldrá antes de la lista abierta el que tiene menor f(n), por tanto se omitirá
+                    # eficientemente al hacer la comprobación "if id_vecino in cerrada"
+                    heapq.heappush(abierta, (g_tentativa + self.heuristica(id_vecino, id_meta), id_vecino))
+                    g_actual[id_vecino] = g_tentativa
+                    precedido_por[id_vecino] = id_actual # En la mejor ruta encontrada hasta ahora hasta id_vecino, le precede id_actual
+        return [], [], -1 # Si la lista abierta está vacía y no hemos alcanzado el destino, no existe un camino entre origen y destino       
 
-            for conexion in estacion.conexiones:
-                vecino = conexion.estacion_destino
-                if vecino.id_nodo in cerrada or not accesible(vecino):
-                    continue
-                coste = conexion.tiempo_segundos
-                if conexion.es_transbordo:
-                    # andar entre andenes + esperar al tren de la nueva línea (a la hora a la que llegamos)
-                    espera = self.espera_media(vecino.id_linea, hora_salida_min + g_actual[id_actual] / 60)
-                    if espera is None:
-                        continue
-                    coste += espera
-                g_tentativa = g_actual[id_actual] + coste
-                if vecino.id_nodo not in g_actual or g_tentativa < g_actual[vecino.id_nodo]:
-                    g_actual[vecino.id_nodo] = g_tentativa
-                    precedido_por[vecino.id_nodo] = id_actual
-                    heapq.heappush(abierta, (g_tentativa + self.heuristica(vecino), vecino.id_nodo))
-        return None  # no hay camino que cumpla las condiciones
-
-    def reconstruir_ruta(self, id_destino: int, precedido_por: dict[int, int]) -> list[Estacion]:
-        ruta: list[Estacion] = []
-        id_actual: Optional[int] = id_destino
-        while id_actual is not None:  # los nodos de origen no tienen predecesor
-            ruta.append(self.red_metro.obtener_estacion(id_actual))
-            id_actual = precedido_por.get(id_actual)
+    def reconstruir_ruta(self, id_destino: int, precedido_por: dict[int,int]) -> tuple[list[Estacion], list[str]]:
+        ruta : list[Estacion] = []
+        transbordos : list[str] = []
+        id_actual = id_destino
+        est_ult_nombre = None
+        while id_actual is not None: # Más eficiente que ver si está en precedido_por
+            est = self.red_metro.obtener_estacion(id_actual)
+            if est is None: raise ValueError(F"No existe la estacion con id {id_actual}")
+            # Si el nombre de la estación anterior y la actual es el mismo, se trata de un transbordo
+            if((est_ult_nombre is not None) and est_ult_nombre != est.nombre): transbordos.append(est_ult_nombre)
+            est_ult_nombre = est.nombre
+            ruta.append(est)
+            id_actual = precedido_por[id_actual] # Vamos al predecesor     
         ruta.reverse()
-        return ruta
+        return ruta, transbordos
 
-    def heuristica(self, estacion: Estacion) -> float:
-        """h(n): segundos que tardaría el tren en línea recta hasta el destino más cercano yendo siempre
-        a velocidad máxima. Nunca sobreestima el coste real (admisible) y es consistente."""
-        km = min(distancia_km(estacion.latitud, estacion.longitud, d.latitud, d.longitud) for d in self.destinos)
-        return km / VELOCIDAD_MAXIMA_KMH * 3600
+    # Vamos a definir la g(n)
+    # Esta funcion nos deja ver cuando cuesta recorrer una arista, nos ayuda para ver cuanto sumar a g
+    def coste_conexion(self, conexion, hora: time) -> float:
+        # Si hay un transbordo, hay que ver a que linea cambia, luego la espera media de la hora en la que estamos
+        # Luego devuelve la espera mas el tiempo que se tarda andando, que se guarda para cada conexion
+        if conexion.es_transbordo:
+            linea_destino = self.red_metro.lineas[conexion.estacion_destino.id_linea]
+            return conexion.tiempo_segundos + linea_destino.espera_medio_segundos(hora)
+        # Como no hay trasbordo, es simplemente un tramo
+        return conexion.tiempo_segundos
+
+    # no nos podemos olvidar que al llegar a la estacion de origen hay que esperar a que pase el tren, para ello usamos esta funcion
+    # Coge un nodo y mira en que linea esta, luego devuelve la espera media de esa linea a esa hora
+    def espera_inicial(self, id_nodo: int, hora: time) -> float:
+        estacion = self.red_metro.estaciones[id_nodo]
+        return self.red_metro.lineas[estacion.id_linea].espera_medio_segundos(hora)
+
+    #Calculamos la distancia hasta la meta con la funcion que lleva de angulo a distancia y de distancia a tiempo
+    # Miramos la manera mas rapida de llegar, osea con la velocidad maxima del metro
+    def heuristica(self, id_estacion: int, ids_destino: int) -> float:
+        e = self.red_metro.estaciones[id_estacion]
+        meta = self.red_metro.estaciones[ids_destino]
+        return tiempo_minimo(distancia_km(e.latitud, e.longitud, meta.latitud, meta.longitud))
+    
+    # El usuario puede elegir las estacion por nombre
+    def rutaOptima(self, nombre_origen : str, nombre_destino : str, hora : int, nivel_accesibilidad : int) -> Ruta:
+        # Aqui transformamos los nombres de las estaciones pedidas en nodos, que es con lo que trabaja el grafo
+        estacion_origen_ids = self.red_metro.ids_estaciones(nombre_origen)
+        estacion_destino_ids = self.red_metro.ids_estaciones(nombre_destino)
+        repr_origen : Optional[Estacion]  = self.red_metro.obtener_estacion(next(iter(estacion_origen_ids)))
+        repr_destino : Optional[Estacion] = self.red_metro.obtener_estacion(next(iter(estacion_destino_ids)))
+        # Si alguna de las estaciones pedidas no existe lanza un error
+        if repr_origen is None:
+            raise ValueError(F"No existe la estacion de origen introducida {nombre_origen}")
+        if repr_destino is None:
+            raise ValueError(F"No existe la estacion de destino introducida {nombre_destino}")
+        if repr_origen.nivel_accesibilidad < nivel_accesibilidad:
+            raise ValueError(F"La estación de origen {nombre_origen} no cumple con el nivel de accesibilidad requerido")
+        if repr_destino.nivel_accesibilidad < nivel_accesibilidad:
+            raise ValueError(F"La estación de destino {nombre_destino} no cumple con el nivel de accesibilidad requerido")
+        # Nos devuelve la supuesta ruta con coste 0, ya que si lanzamos el algoritmo con ambas estaciones igual
+        # nos dara un valor diferente a cero, porque cuenta la espera inicial
+        if nombre_origen == nombre_destino:
+            return Ruta([repr_origen], 0.0, hora)
+        # Si no existe la ruta, tiempo est -1
+        lista_est, transbordos, tiempo_ruta = self.algoritmo(estacion_origen_ids, estacion_destino_ids, _a_hora(minutos_a_hora(hora)), nivel_accesibilidad)
+        # TODO: implementar que algoritmo devuelva nodos expandidos si lo consideramos necesario y la lista con las gs para todas las estaciones de la ruta
+        return Ruta(lista_est, tiempo_ruta, hora, transbordos, 0, [])
+        

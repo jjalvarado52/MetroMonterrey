@@ -5,10 +5,10 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from nicegui import ui
 
-import src.algoritmo as algoritmo
-import src.modelos as modelos
-from src.trenes import SimulacionTrenes
-from src.itinerario import CSS_ITINERARIO, partir_en_tramos, html_itinerario
+import algoritmo
+import modelos
+from trenes import SimulacionTrenes
+from itinerario import CSS_ITINERARIO, partir_en_tramos, html_itinerario
 
 # La red se carga una sola vez y no se modifica, así que se puede compartir entre todos los usuarios
 redmetro = modelos.RedMetro(Path(__file__).parent / "datos.json")
@@ -187,7 +187,7 @@ async def pagina_principal():
 
         nivel = 1 if ascensor.value else 0  # TODO: confirmar qué significa cada nivel (0, 1, 2) del JSON
         buscador = algoritmo.Buscador_A_estrella(redmetro)
-        res = buscador.buscar(origen.value, destino.value, minutos, nivel)
+        res : algoritmo.Ruta = buscador.rutaOptima(origen.value, destino.value, minutos, nivel)
         if res is None:
             ui.notify("No existe ruta con esas condiciones (accesibilidad u horario de cierre)", type="negative"); return
         if minutos + res.tiempo_total_min > modelos.CIERRE_MIN:
