@@ -88,10 +88,13 @@ class SimulacionTrenes:
                 # el tren que sale de cabecera a la hora 's' pasa por aquí a la hora s + llegadas[i]
                 salidas = self.salidas[rec.id_linea]
                 k = bisect_left(salidas, segundos_del_dia - rec.llegadas[i])
-                espera = salidas[k] + rec.llegadas[i] - segundos_del_dia if k < len(salidas) else None
-                resultado.append((rec.id_linea, rec.hacia, espera))
-        return resultado
-
+                for idx in range(k, min(k+3, len(salidas))):
+                    tiempo_espera = salidas[idx] + rec.llegadas[i] - segundos_actuales
+                    if tiempo_espera >= 0: 
+                        proximas_llegadas.append((rec.id_linea, rec.hacia, tiempo_espera))
+        proximas_llegadas.sort(key=lambda x : x[2])
+        return proximas_llegadas[:3]
+        
     def trenes_en_marcha(self, segundos_del_dia: float) -> list[TrenEnMarcha]:
         """Todos los trenes que están circulando ahora mismo, con su posición."""
         trenes = []
