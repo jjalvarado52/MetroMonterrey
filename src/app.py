@@ -8,7 +8,7 @@ from nicegui import ui
 import algoritmo
 import modelos
 from trenes import SimulacionTrenes
-from itinerario import CSS_ITINERARIO, partir_en_tramos, html_itinerario
+from itinerario import CSS_ITINERARIO, partir_en_tramos, html_itinerario, espera_primer_tren
 
 # La red se carga una sola vez y no se modifica, así que se puede compartir entre todos los usuarios
 redmetro = modelos.RedMetro(Path(__file__).parent / "datos.json")
@@ -48,11 +48,13 @@ def ahora(hora_monterrey: bool = True) -> datetime:
 
 
 def segundos_del_dia(momento: datetime) -> int:
+    """Pasa una fecha/hora a segundos desde las 00:00, que es como trabaja la simulación de trenes."""
     return momento.hour * 3600 + momento.minute * 60 + momento.second
 
 
 def html_icono(nombre: str) -> str:
-    #El divIcon de Leaflet para una estación, en JS (por eso se devuelve como texto)
+    """Icono de una estación en el mapa: círculo blanco con el borde del color de su línea.
+    Se devuelve como texto porque es código JS (L.divIcon) que se ejecuta en el navegador."""
     colores = [COLORES[l] for l in redmetro.lineas_de(nombre)]
     if len(colores) == 1:
         clase, tam = "icono-estacion", 22
@@ -86,6 +88,7 @@ def html_popup(nombre: str, momento: datetime) -> str:
 
 
 def html_icono_tren(id_linea: int) -> str:
+    """Icono de un tren en el mapa: cuadradito del color de la línea con un tren blanco dentro."""
     html = f'<div class="icono-tren" style="background:{COLORES[id_linea]}"><i class="material-icons">train</i></div>'
     return f"L.divIcon({{className: '', html: {json.dumps(html)}, iconSize: [22, 22], iconAnchor: [11, 11]}})"  #json.dumps??
 
@@ -109,6 +112,7 @@ def dibujar_red(mapa) -> dict:
 
 
 def configurar_marcadores(marcadores: dict):
+    """A cada estación le pone su icono, el nombre al pasar el ratón y la ventanita al hacer clic."""
     # Esto solo se puede hacer cuando el mapa ya está cargado en el navegador (si no, NiceGUI ignora las llamadas).
     # Los métodos con ':' delante reciben código JS en vez de valores normales
     for nombre, marcador in marcadores.items():
@@ -123,6 +127,7 @@ def configurar_marcadores(marcadores: dict):
 
 @ui.page("/")  # cada usuario que abre la página tiene sus propios controles y su propia ruta
 async def pagina_principal():
+    """Construye la página: formulario a la izquierda, mapa a la derecha, y conecta los botones y eventos."""
     ui.add_css(CSS_ICONOS)
     ui.add_css(CSS_ITINERARIO)
     with ui.header().classes("items-center"):  # header fijo en la parte superior de la pantalla
@@ -159,58 +164,18 @@ async def pagina_principal():
             },
         ).classes("grow").style("height: 85vh")
     marcadores = dibujar_red(mapa)
-    
-    with ui.dialog() as dialog_estacion, ui.card().classes("w-96"):
-        titulo_estacion = ui.label("Estacion").classes("text-lg font-bold")
-        ui.separator()
-        ui.label("Próximos trenes").classes("text-blue-700 font-bold")
-        lista_proximos_trenes = ui.column().classes("w-full gap-1")
-        ui.separator()
-        ui.label("Horarios programados").classes("text-blue-700 font-bold")
-        lista_horarios_programados = ui.scroll_area().classes("w-full h-40 border rounded p-2")
-        ui.button("Cerrar", on_click = dialog_estacion.close).classes("w-full q-mt-sm")
-
-    def abrir_horario_estacion(nombre : str, momento : datetime):
-        titulo_estacion.text = f"{nombre} · {momento: %H:%M}"
-        segundos = segundos_del_dia(momento)
-        lista_proximos_trenes.clear()
-        with lista_proximos_trenes:
-            proximos_trenes = simulacion.proximos_trenes(nombre, segundos)
-            if not proximos_trenes:
-                ui.label("No hay trenes próximamente").classes("text-sm text-gray-500")
-            else:
-                for linea, hacia, espera in proximos_trenes:
-                    minutos = int(espera//60)
-                    if minutos == 0:
-                        texto_espera = "LLegando ahora"
-                    else:
-                        texto_espera = f"En {minutos} min"
-                    ui.label(f"Tren de línea {linea} hacia {hacia}: {texto_espera}").classes("text-sm")
-        lista_horarios_programados.clear()
-        with lista_horarios_programados:
-            for id_linea in redmetro.lineas_de(nombre):
-                linea = redmetro.lineas[id_linea]
-                ui.label(f"Linea {id_linea} ({linea.color})").classes("text-xs font-bold q-mt-xs")
-                for tramo in linea.frecuencias:
-                    minutos = tramo["segundos"]//60
-                    ui.label(f"· {tramo["inicio"]} - {tramo["fin"]}: cada {minutos} min")
-                for tramo_hora_punta in linea.frecuencias_hora_punta:
-                    minutos_hora_punta = tramo_hora_punta["segundos"]//60
-                    ui.label(f"· {tramo_hora_punta["inicio"]} - {tramo_hora_punta["fin"]}: cada {minutos_hora_punta} min")
-
-        dialog_estacion.open()
 
     def estacion_pulsada(e):
+        """Al pinchar una estación rellena su ventanita con los próximos trenes."""
         # e.args es el nombre que mandamos desde JS; calculamos el popup en ese momento para que la hora sea la actual
         nombre = e.args
         if nombre in marcadores:
-            momento_actual = ahora(hora_mty.value)
-            marcadores[nombre].run_method("setPopupContent", html_popup(nombre, momento_actual))
-            abrir_horario_estacion(nombre, momento_actual)
+            marcadores[nombre].run_method("setPopupContent", html_popup(nombre, ahora(hora_mty.value)))
 
     ui.on("estacion_click", estacion_pulsada)
 
     def calcular():
+        """Botón "Calcular ruta": comprueba los datos, llama al A* y pinta la ruta en el mapa y el itinerario."""
         resultado.clear()  # limpia el resultado anterior
         for capa in estado["capas_ruta"]:
             mapa.remove_layer(capa)  # borra la ruta dibujada anteriormente
@@ -229,9 +194,20 @@ async def pagina_principal():
 
         nivel = 1 if ascensor.value else 0  # TODO: confirmar qué significa cada nivel (0, 1, 2) del JSON
         buscador = algoritmo.Buscador_A_estrella(redmetro)
-        res : algoritmo.Ruta = buscador.rutaOptima(origen.value, destino.value, minutos, nivel)
-        if res is None:
-            ui.notify("No existe ruta con esas condiciones (accesibilidad u horario de cierre)", type="negative"); return
+        try:
+            res: algoritmo.Ruta = buscador.rutaOptima(origen.value, destino.value, minutos, nivel)
+        except ValueError as error:
+            # rutaOptima lanza ValueError con un mensaje claro si la estación no es accesible
+            # o si a esa hora no hay servicio; se lo enseñamos tal cual al usuario
+            ui.notify(str(error), type="negative"); return
+        except Exception as error:
+            # cualquier otro fallo es un bug del algoritmo: lo avisamos en vez de que la app se quede colgada
+            # y lo sacamos por la terminal para poder depurarlo
+            print("Error en el algoritmo:", repr(error))
+            ui.notify(f"Error en el algoritmo: {error!r}", type="negative", multi_line=True); return
+        # cuando no hay camino, rutaOptima devuelve una Ruta sin estaciones y con tiempo -1
+        if not res.estaciones or res.tiempo_total_seg < 0:
+            ui.notify("No existe ruta con esas condiciones", type="negative"); return
         if minutos + res.tiempo_total_min > modelos.CIERRE_MIN:
             ui.notify("Ojo: llegarías después del cierre del metro (24:00)", type="warning")
 
@@ -251,11 +227,15 @@ async def pagina_principal():
 
         with resultado:
             # sanitize=False porque el HTML lo generamos nosotros (y los nombres van escapados)
-            ui.html(html_itinerario(res, partir_en_tramos(res, simulacion), COLORES), sanitize=False).classes("w-full")
+            tramos = partir_en_tramos(res, simulacion)
+            espera_inicial = espera_primer_tren(res, tramos, simulacion)  # cuánto falta para que pase nuestro tren
+            ui.html(html_itinerario(res, tramos, COLORES, espera_inicial), sanitize=False).classes("w-full")
 
     trenes_en_mapa = {}  # id del tren -> su marcador, para moverlo en vez de crearlo cada vez
 
     def actualizar_trenes():
+        """Se llama cada segundo: crea los trenes que acaban de salir, mueve los que van circulando
+        y quita los que han llegado al final de la línea."""
         en_marcha = simulacion.trenes_en_marcha(segundos_del_dia(ahora(hora_mty.value))) if ver_trenes.value else []
         siguen = set()
         with mapa:  # hace falta para poder crear capas desde un timer
