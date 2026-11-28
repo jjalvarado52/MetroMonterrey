@@ -46,7 +46,10 @@
                 1
             ],
             "conexion": [
-                "San Bernabé"
+                {
+                "estacion": "San Bernabé",
+                "tiempo": 2
+                }
             ],
             "latitud": 25.75564228186014,
             "longitud": -100.3558065865068,
@@ -58,8 +61,14 @@
                 1
             ],
             "conexion": [
-                "Talleres",
-                "Unidad Modelo"
+                {
+                    "estacion": "Talleres",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Unidad Modelo",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.7487090796683,
             "longitud": -100.36125634657607,
@@ -71,8 +80,14 @@
                 1
             ],
             "conexion": [
-                "San Bernabé",
-                "Aztlán"
+                {
+                    "estacion": "San Bernabé",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Aztlán",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.742039710193254,
             "longitud": -100.35484702143883,
@@ -84,8 +99,14 @@
                 1
             ],
             "conexion": [
-                "Unidad Modelo",
-                "Penitenciaría"
+                {
+                    "estacion": "Unidad Modelo",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Penitenciaría",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.732306797806505,
             "longitud": -100.34691434842524,
@@ -97,8 +118,14 @@
                 1
             ],
             "conexion": [
-                "Aztlán",
-                "Alfonso Reyes"
+                {
+                    "estacion": "Aztlán",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Alfonso Reyes",
+                    "tiempo": 1
+                }
             ],
             "latitud": 25.723505115278208,
             "longitud": -100.34224242143884,
@@ -110,8 +137,14 @@
                 1
             ],
             "conexion": [
-                "Penitenciaría",
-                "Mitras"
+                {
+                    "estacion": "Penitenciaría",
+                    "tiempo": 1
+                },
+                {
+                    "estacion": "Mitras",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.715460219273158,
             "longitud": -100.34248672628662,
@@ -123,8 +156,14 @@
                 1
             ],
             "conexion": [
-                "Alfonso Reyes",
-                "Simón Bolívar"
+                {
+                    "estacion": "Alfonso Reyes",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Simón Bolívar",
+                    "tiempo": 1
+                }
             ],
             "latitud": 25.706203074270945,
             "longitud": -100.34203510424726,
@@ -136,8 +175,14 @@
                 1
             ],
             "conexion": [
-                "Mitras",
-                "Hospital"
+                {
+                    "estacion": "Mitras",
+                    "tiempo": 1
+                },
+                {
+                    "estacion": "Hospital",
+                    "tiempo": 1
+                }
             ],
             "latitud": 25.698892746440002,
             "longitud": -100.34318667116439,
@@ -149,8 +194,14 @@
                 1
             ],
             "conexion": [
-                "Simón Bolívar",
-                "Edison"
+                {
+                    "estacion": "Simón Bolívar",
+                    "tiempo": 1
+                },
+                {
+                    "estacion": "Edison",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.692068886034484,
             "longitud": -100.34404851349319,
@@ -162,8 +213,14 @@
                 1
             ],
             "conexion": [
-                "Hospital",
-                "Central"
+                {
+                    "estacion": "Hospital",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Central",
+                    "tiempo": 1
+                }
             ],
             "latitud": 25.687015691366902,
             "longitud": -100.3336292711644,
@@ -175,8 +232,14 @@
                 1
             ],
             "conexion": [
-                "Edison",
-                "Cuauhtémoc"
+                {
+                    "estacion": "Edison",
+                    "tiempo": 1
+                },
+                {
+                    "estacion": "Cuauhtémoc",
+                    "tiempo": 1
+                }
             ],
             "latitud": 25.687111359830354,
             "longitud": -100.32406893678123,
@@ -189,10 +252,22 @@
                 2
             ],
             "conexion": [
-                "Central",
-                "General Anaya",
-                "Del Golfo",
-                "Alameda"
+                {
+                    "estacion": "Central",
+                    "tiempo": 1
+                },
+                {
+                    "estacion": "General Anaya",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Del Golfo",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Alameda",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.68634614700825,
             "longitud": -100.31685871349319,
@@ -204,8 +279,14 @@
                 1
             ],
             "conexion": [
-                "Cuauhtémoc",
-                "Félix U. Gómez"
+                {
+                    "estacion": "Cuauhtémoc",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Félix U. Gómez",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.685183593299975,
             "longitud": -100.30642241164402,
@@ -218,10 +299,22 @@
                 3
             ],
             "conexion": [
-                "Del Golfo",
-                "Parque Fundidora",
-                "Metalúrgicos",
-                "Colonia Obrera"
+                {
+                    "estacion": "Del Golfo",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Parque Fundidora",
+                    "tiempo": 1
+                },
+                {
+                    "estacion": "Metalúrgicos",
+                    "tiempo": 1
+                },
+                {
+                    "estacion": "Colonia Obrera",
+                    "tiempo": 1
+                }
             ],
             "latitud": 25.684157069604485,
             "longitud": -100.29654317911002,
@@ -233,8 +326,14 @@
                 1
             ],
             "conexion": [
-                "Félix U. Gómez",
-                "Y Griega"
+                {
+                    "estacion": "Félix U. Gómez",
+                    "tiempo": 1
+                },
+                {
+                    "estacion": "Y Griega",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.683853650570857,
             "longitud": -100.28808541349319,
@@ -246,8 +345,14 @@
                 1
             ],
             "conexion": [
-                "Parque Fundidora",
-                "Eloy Cavazos"
+                {
+                    "estacion": "Parque Fundidora",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Eloy Cavazos",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.683248602466954,
             "longitud": -100.27946314874269,
@@ -259,8 +364,14 @@
                 1
             ],
             "conexion": [
-                "Y Griega",
-                "Lerdo de Tejeda"
+                {
+                    "estacion": "Y Griega",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Lerdo de Tejeda",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.680243475003603,
             "longitud": -100.2642806865068,
@@ -272,8 +383,14 @@
                 1
             ],
             "conexion": [
-                "Eloy Cavazos",
-                "Exposición"
+                {
+                    "estacion": "Eloy Cavazos",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Exposición",
+                    "tiempo": 1
+                }
             ],
             "latitud": 25.680002075336592,
             "longitud": -100.25226538650679,
@@ -285,7 +402,10 @@
                 1
             ],
             "conexion": [
-                "Lerdo de Tejeda"
+                {
+                    "estacion": "Lerdo de Tejeda",
+                    "tiempo": 1
+                }
             ],
             "latitud": 25.6796893141086,
             "longitud": -100.245311511644,
@@ -297,7 +417,10 @@
                 2
             ],
             "conexion": [
-                "Santiago Tapia"
+                {
+                    "estacion": "Santiago Tapia",
+                    "tiempo": 1
+                }
             ],
             "latitud": 25.76874348235098,
             "longitud": -100.29281503169979,
@@ -309,8 +432,14 @@
                 2
             ],
             "conexion": [
-                "Sendero",
-                "San Nicolás"
+                {
+                    "estacion": "Sendero",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "San Nicolás",
+                    "tiempo": 1
+                }
             ],
             "latitud": 25.759635278701076,
             "longitud": -100.29559598465761,
@@ -322,8 +451,14 @@
                 2
             ],
             "conexion": [
-                "Santiago Tapia",
-                "Anáhuac"
+                {
+                    "estacion": "Santiago Tapia",
+                    "tiempo": 1
+                },
+                {
+                    "estacion": "Anáhuac",
+                    "tiempo": 3
+                }
             ],
             "latitud": 25.752877564346328,
             "longitud": -100.29806535767119,
@@ -335,8 +470,14 @@
                 2
             ],
             "conexion": [
-                "San Nicolás",
-                "Universidad"
+                {
+                    "estacion": "San Nicolás",
+                    "tiempo": 3
+                },
+                {
+                    "estacion": "Universidad",
+                    "tiempo": 3
+                }
             ],
             "latitud": 25.740075799587697,
             "longitud": -100.30264258650678,
@@ -348,8 +489,14 @@
                 2
             ],
             "conexion": [
-                "Anáhuac",
-                "Niños Héroes"
+                {
+                    "estacion": "Anáhuac",
+                    "tiempo": 3
+                },
+                {
+                    "estacion": "Niños Héroes",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.72450059655459,
             "longitud": -100.3081924288356,
@@ -361,8 +508,14 @@
                 2
             ],
             "conexion": [
-                "Universidad",
-                "Regina"
+                {
+                    "estacion": "Universidad",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Regina",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.71699762460752,
             "longitud": -100.31091907218111,
@@ -374,8 +527,14 @@
                 2
             ],
             "conexion": [
-                "Niños Héroes",
-                "General Anaya"
+                {
+                    "estacion": "Niños Héroes",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "General Anaya",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.707912007588618,
             "longitud": -100.31405033959004,
@@ -387,8 +546,14 @@
                 2
             ],
             "conexion": [
-                "Regina",
-                "Cuauhtémoc"
+                {
+                    "estacion": "Regina",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Cuauhtémoc",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.696829626486995,
             "longitud": -100.31700850463025,
@@ -400,8 +565,14 @@
                 2
             ],
             "conexion": [
-                "Cuauhtémoc",
-                "Fundadores"
+                {
+                    "estacion": "Cuauhtémoc",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Fundadores",
+                    "tiempo": 1
+                }
             ],
             "latitud": 25.677071326884892,
             "longitud": -100.31831707600112,
@@ -413,8 +584,14 @@
                 2
             ],
             "conexion": [
-                "Alameda",
-                "Padre Mier"
+                {
+                    "estacion": "Alameda",
+                    "tiempo": 1
+                },
+                {
+                    "estacion": "Padre Mier",
+                    "tiempo": 1
+                }
             ],
             "latitud": 25.672308148784897,
             "longitud": -100.31883981534239,
@@ -426,8 +603,14 @@
                 2
             ],
             "conexion": [
-                "Fundadores",
-                "General I. Zaragoza"
+                {
+                    "estacion": "Fundadores",
+                    "tiempo": 1
+                },
+                {
+                    "estacion": "General I. Zaragoza",
+                    "tiempo": 1
+                }
             ],
             "latitud": 25.668630340108276,
             "longitud": -100.31547162883558,
@@ -440,8 +623,14 @@
                 3
             ],
             "conexion": [
-                "Padre Mier",
-                "Santa Lucía"
+                {
+                    "estacion": "Padre Mier",
+                    "tiempo": 1
+                },
+                {
+                    "estacion": "Santa Lucía",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.66775432987599,
             "longitud": -100.31027995767118,
@@ -453,7 +642,10 @@
                 3
             ],
             "conexion": [
-                "Los Ángeles"
+                {
+                    "estacion": "Los Ángeles",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.713999332742294,
             "longitud": -100.27332145767119,
@@ -465,8 +657,14 @@
                 3
             ],
             "conexion": [
-                "Hospital Metropolitano",
-                "Ruiz Cortines"
+                {
+                    "estacion": "Hospital Metropolitano",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Ruiz Cortines",
+                    "tiempo": 1
+                }
             ],
             "latitud": 25.707199333847072,
             "longitud": -100.28316999999998,
@@ -478,8 +676,14 @@
                 3
             ],
             "conexion": [
-                "Los Ángeles",
-                "Colonia Moderna"
+                {
+                    "estacion": "Los Ángeles",
+                    "tiempo": 1
+                },
+                {
+                    "estacion": "Colonia Moderna",
+                    "tiempo": 1
+                }
             ],
             "latitud": 25.70322473449272,
             "longitud": -100.2888033288356,
@@ -491,8 +695,14 @@
                 3
             ],
             "conexion": [
-                "Ruiz Cortines",
-                "Metalúrgicos"
+                {
+                    "estacion": "Ruiz Cortines",
+                    "tiempo": 1
+                },
+                {
+                    "estacion": "Metalúrgicos",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.700270499999995,
             "longitud": -100.29287082883559,
@@ -504,8 +714,14 @@
                 3
             ],
             "conexion": [
-                "Colonia Moderna",
-                "Félix U. Gómez"
+                {
+                    "estacion": "Colonia Moderna",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Félix U. Gómez",
+                    "tiempo": 1
+                }
             ],
             "latitud": 25.689947358391723,
             "longitud": -100.29613898650678,
@@ -517,8 +733,14 @@
                 3
             ],
             "conexion": [
-                "Félix U. Gómez",
-                "Santa Lucía"
+                {
+                    "estacion": "Félix U. Gómez",
+                    "tiempo": 1
+                },
+                {
+                    "estacion": "Santa Lucía",
+                    "tiempo": 1
+                }
             ],
             "latitud": 25.67838104777332,
             "longitud": -100.29772694519644,
@@ -530,8 +752,14 @@
                 3
             ],
             "conexion": [
-                "Colonia Obrera",
-                "General I. Zaragoza"
+                {
+                    "estacion": "Colonia Obrera",
+                    "tiempo": 1
+                },
+                {
+                    "estacion": "General I. Zaragoza",
+                    "tiempo": 2
+                }
             ],
             "latitud": 25.671343147663226,
             "longitud": -100.2986312476777,
