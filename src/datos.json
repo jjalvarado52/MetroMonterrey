@@ -2,6 +2,7 @@
     "lineas": [
         {
             "numero": 1,
+            "tipo": "metro",
             "color": "amarillo",
             "frecuencias": [
                 { "inicio": "05:00", "fin": "10:00", "segundos": 600 },
@@ -16,6 +17,7 @@
         },
         {
             "numero": 2,
+            "tipo": "metro",
             "color": "verde",
             "frecuencias": [
                 { "inicio": "05:00", "fin": "10:00", "segundos": 600 },
@@ -30,10 +32,50 @@
         },
         {
             "numero": 3,
+            "tipo": "metro",
             "color": "rojo",
             "frecuencias": [
                 { "inicio": "05:00", "fin": "23:00", "segundos": 900 },
                 { "inicio": "23:00", "fin": "24:00", "segundos": 600 }
+            ]
+        },
+        {
+            "numero": 101,
+            "tipo": "bus",
+            "color": "verde",
+            "frecuencias": [
+                { "inicio": "05:00", "fin": "22:00", "segundos": 720 },
+                { "inicio": "22:00", "fin": "24:00", "segundos": 1200 }
+            ],
+            "frecuencias_hora_punta": [
+                { "inicio": "06:30", "fin": "09:30", "segundos": 480 },
+                { "inicio": "17:00", "fin": "20:30", "segundos": 480 }
+            ]
+        },
+        {
+            "numero": 102,
+            "tipo": "bus",
+            "color": "rojo",
+            "frecuencias": [
+                { "inicio": "05:00", "fin": "22:00", "segundos": 600 },
+                { "inicio": "22:00", "fin": "24:00", "segundos": 1200 }
+            ],
+            "frecuencias_hora_punta": [
+                { "inicio": "06:00", "fin": "09:30", "segundos": 420 },
+                { "inicio": "17:00", "fin": "21:00", "segundos": 420 }
+            ]
+        },
+        {
+            "numero": 103,
+            "tipo": "bus",
+            "color": "amarillo",
+            "frecuencias": [
+                { "inicio": "05:00", "fin": "22:00", "segundos": 600 },
+                { "inicio": "22:00", "fin": "24:00", "segundos": 1200 }
+            ],
+            "frecuencias_hora_punta": [
+                { "inicio": "06:00", "fin": "09:30", "segundos": 480 },
+                { "inicio": "17:00", "fin": "21:00", "segundos": 480 }
             ]
         }
     ],
@@ -153,7 +195,8 @@
         {
             "nombre": "Mitras",
             "lineas": [
-                1
+                1,
+                101
             ],
             "conexion": [
                 {
@@ -163,6 +206,10 @@
                 {
                     "estacion": "Simón Bolívar",
                     "tiempo": 1
+                },
+                {
+                    "estacion": "Bus Gonzalitos Norte",
+                    "tiempo": 2
                 }
             ],
             "latitud": 25.706203074270945,
@@ -323,7 +370,8 @@
         {
             "nombre": "Parque Fundidora",
             "lineas": [
-                1
+                1,
+                102
             ],
             "conexion": [
                 {
@@ -342,7 +390,8 @@
         {
             "nombre": "Y Griega",
             "lineas": [
-                1
+                1,
+                102
             ],
             "conexion": [
                 {
@@ -351,6 +400,10 @@
                 },
                 {
                     "estacion": "Eloy Cavazos",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Colonia Obrera",
                     "tiempo": 2
                 }
             ],
@@ -543,7 +596,8 @@
         {
             "nombre": "General Anaya",
             "lineas": [
-                2
+                2, 
+                101
             ],
             "conexion": [
                 {
@@ -553,6 +607,10 @@
                 {
                     "estacion": "Cuauhtémoc",
                     "tiempo": 2
+                },
+                {
+                    "estacion": "Bus Rodrigo Gómez",
+                    "tiempo": 3
                 }
             ],
             "latitud": 25.696829626486995,
@@ -562,7 +620,8 @@
         {
             "nombre": "Alameda",
             "lineas": [
-                2
+                2,
+                103
             ],
             "conexion": [
                 {
@@ -572,6 +631,10 @@
                 {
                     "estacion": "Fundadores",
                     "tiempo": 1
+                },
+                {
+                    "estacion": "Bus Constitución",
+                    "tiempo": 3
                 }
             ],
             "latitud": 25.677071326884892,
@@ -730,7 +793,8 @@
         {
             "nombre": "Colonia Obrera",
             "lineas": [
-                3
+                3,
+                102
             ],
             "conexion": [
                 {
@@ -740,6 +804,10 @@
                 {
                     "estacion": "Santa Lucía",
                     "tiempo": 1
+                },
+                {
+                    "estacion": "Y Griega",
+                    "tiempo": 2
                 }
             ],
             "latitud": 25.67838104777332,
@@ -749,7 +817,8 @@
         {
             "nombre": "Santa Lucía",
             "lineas": [
-                3
+                3,
+                103
             ],
             "conexion": [
                 {
@@ -759,10 +828,65 @@
                 {
                     "estacion": "General I. Zaragoza",
                     "tiempo": 2
+                },
+                {
+                    "estacion": "Bus Constitución",
+                    "tiempo": 3
                 }
             ],
             "latitud": 25.671343147663226,
             "longitud": -100.2986312476777,
+            "nivel_de_accesibilidad": 2
+        },
+        {
+            "nombre": "Bus Gonzalitos Norte",
+            "lineas": [101],
+            "conexion": [
+                {
+                    "estacion": "Mitras",
+                    "tiempo": 2
+                },
+                {
+                    "estacion": "Bus Rodrigo Gómez",
+                    "tiempo": 4
+                }
+            ],
+            "latitud": 25.7025,
+            "longitud": -100.3475,
+            "nivel_de_accesibilidad": 2
+        },
+        {
+            "nombre": "Bus Rodrigo Gómez",
+            "lineas": [101],
+            "conexion": [
+                {
+                    "estacion": "Bus Gonzalitos Norte",
+                    "tiempo": 4
+                },
+                {
+                    "estacion": "General Anaya",
+                    "tiempo": 3
+                }
+            ],
+            "latitud": 25.7005,
+            "longitud": -100.3310,
+            "nivel_de_accesibilidad": 2
+        },
+        {
+            "nombre": "Bus Constitución",
+            "lineas": [103],
+            "conexion": [
+                {
+                    "estacion": "Alameda",
+                    "tiempo": 3
+                },
+                {
+                    "estacion": "Santa Lucía",
+                    "tiempo": 3
+                }
+            ],
+            "latitud": 25.6725,
+            "longitud": -100.3085,
             "nivel_de_accesibilidad": 2
         }
     ]
