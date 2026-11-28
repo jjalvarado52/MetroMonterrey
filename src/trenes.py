@@ -9,9 +9,7 @@ lo que calcula el algoritmo cuadran.
 from bisect import bisect_left
 from dataclasses import dataclass
 from datetime import time
-
-from modelos import RedMetro, Estacion, TramoHorario, APERTURA_MIN, CIERRE_MIN
-
+from modelos import RedMetro, Estacion, Conexion, TramoHorario, APERTURA_MIN, CIERRE_MIN
 
 @dataclass
 class TrenEnMarcha:
@@ -25,14 +23,14 @@ class TrenEnMarcha:
 class Recorrido:
     """Una línea en un sentido: lista ordenada de estaciones y a qué segundo llega el tren a cada una."""
 
-    def __init__(self, id_linea: int, estaciones: list[Estacion], sentido: str):
+    def __init__(self, id_linea: int, estaciones: list[Estacion], sentido: str, red: RedMetro):
         self.id_linea = id_linea
         self.estaciones = estaciones
         self.sentido = sentido
         self.hacia = estaciones[-1].nombre
         self.llegadas = [0.0]  # segundos desde que sale de la cabecera hasta cada estación
         for a, b in zip(estaciones, estaciones[1:]):
-            self.llegadas.append(self.llegadas[-1] + RedMetro.tiempo_tramo(a, b))
+            self.llegadas.append(self.llegadas[-1] + red.tiempo_tramo(a, b))
         self.duracion = self.llegadas[-1]
 
     def posicion(self, segundos_en_marcha: float) -> tuple[float, float]:
@@ -51,8 +49,19 @@ class SimulacionTrenes:
         self.recorridos: list[Recorrido] = []
         for id_linea in red.lineas:
             orden = self.ordenar_linea(id_linea)
-            self.recorridos.append(Recorrido(id_linea, orden, "ida"))
-            self.recorridos.append(Recorrido(id_linea, orden[::-1], "vuelta"))
+            self.recorridos.append(Recorrido(id_linea, orden, "ida", red))
+            self.recorridos.append(Recorrido(id_linea, orden[::-1], "vuelta", red))
+        """ Vinculamos cada objeto conexión con su recorrido correspondiente para así consultar
+        fácilmente el tiempo de espera para el siguiente tren en la dirección asociada a esa conexión.
+        Además, con el mismo fin añadimos el indice de su parada de origen en el recorrido, ambos
+        atributos se utilizan en tiempo espera para realizar la consulta de forma eficiente."""
+        for rec in self.recorridos:
+            for i, (a, b) in enumerate(zip(rec.estaciones, rec.estaciones[1:])):
+                for conexion in a.conexiones:
+                    if not conexion.es_transbordo and conexion.estacion_destino == b:
+                        conexion.recorrido = rec
+                        conexion.indice_parada = i
+                        break      
         # horas de salida desde cabecera; van por línea porque cada una tiene sus frecuencias
         self.salidas = {id_linea: self.horas_de_salida(id_linea) for id_linea in red.lineas}
 
@@ -95,6 +104,17 @@ class SimulacionTrenes:
                 espera = salidas[k] + rec.llegadas[i] - segundos_del_dia if k < len(salidas) else None
                 resultado.append((rec.id_linea, rec.hacia, espera))
         return resultado
+
+    # Método principalmente para su uso en el algoritmo (tiempo de espera hasta el próximo tren en una dirección concreta)
+    def tiempo_espera(self, conexion : Conexion, segundos_del_dia: float) -> float:
+        if conexion.recorrido is None: raise ValueError(F"se ha pedido tiempo de espera de la conexion {conexion}, que no tiene Recorrido asociado")
+        salidas = self.salidas[conexion.recorrido.id_linea]
+        k = bisect_left(salidas, segundos_del_dia - conexion.recorrido.llegadas[conexion.indice_parada])
+        # No quedan más salidas, ya ha pasado el último tren
+        if k >= len(salidas):
+            return -1
+        return salidas[k] + conexion.recorrido.llegadas[conexion.indice_parada] - segundos_del_dia
+
 
     def trenes_en_marcha(self, segundos_del_dia: float) -> list[TrenEnMarcha]:
         """Todos los trenes que están circulando ahora mismo, con su posición."""

@@ -1,8 +1,9 @@
 from typing import Optional
-from modelos import RedMetro, Conexion, Estacion, tiempo_minimo, distancia_km, minutos_a_hora, _a_hora
+from modelos import RedMetro, Conexion, Estacion, tiempo_minimo, distancia_km, minutos_a_hora, _a_hora, time_a_segundos
 from dataclasses import dataclass, field
 import heapq
 from datetime import time
+from trenes import SimulacionTrenes
 @dataclass
 class Ruta:
     """Resultado de una búsqueda, con todo lo que necesita la interfaz."""
@@ -31,8 +32,9 @@ class Ruta:
         return res
     
 class Buscador_A_estrella:
-    def __init__(self, red_metro: RedMetro):
+    def __init__(self, red_metro: RedMetro, simulacion: SimulacionTrenes):
         self.red_metro = red_metro
+        self.simulacion = simulacion
 
     def algoritmo(self, ids_origen: set[int], ids_destino: set[int], hora: time, nivel_accesibilidad) -> tuple[list[Estacion], list[str], float, list[float], int]:
         # Implementación del algoritmo A* para encontrar la ruta óptima en el grafo
@@ -51,7 +53,7 @@ class Buscador_A_estrella:
         id_meta = next(iter(ids_destino))
         for id_origen in ids_origen:
             # Recorre todos los nodos de la estacion de origen. Dependiendo si es normal o de transbordo tienen numeros diferentes
-            g_actual[id_origen] = self.espera_inicial(id_origen, hora)
+            g_actual[id_origen] = 0.0
             # Metemos el nodo en la lista con su prioridad f = g + h, nos permite ordenar A* el algoritmo
             heapq.heappush(abierta, (g_actual[id_origen] + self.heuristica(id_origen, id_meta), id_origen))
 
@@ -76,7 +78,13 @@ class Buscador_A_estrella:
                 if vecino is None: raise ValueError(F"el método algoritmo ha intentado explorar la estación {id_vecino} por id que no existe")
                 if id_vecino in cerrada or (conexion.es_transbordo and nivel_accesibilidad > vecino.nivel_accesibilidad):
                     continue # Saltamos el nodo ya visitado o el trasbordo no accesible
-                g_tentativa = g_actual[id_actual] + self.coste_conexion(conexion, hora) # Calculamos la g tentativa del vecino actual
+                # Llamamos a coste conexión con la hora a la que lleguemos a la estación actual, que es la que nos interesa para calcular la espera,
+                # no la hora de salida
+                # Calculamos la g tentativa del vecino actual
+                coste = self.coste_conexion(conexion, time_a_segundos(hora) + g_actual[id_actual], estacion, precedido_por)
+                # Si el coste es -1 ya no pasan más trenes en este andén, saltamos el nodo correspondiente
+                if coste == -1: continue
+                g_tentativa = g_actual[id_actual] + coste
                 # Si no conocíamos ningún camino al nodo vecino (no hemos registrado su peso en g) o este camino es mejor
                 if id_vecino not in g_actual or g_tentativa < g_actual[id_vecino]: #
                     # Añadimos el nodo vecino a la lista abierta con su nuevo f(n) y registramos/actualizamos el valor de g.
@@ -103,24 +111,24 @@ class Buscador_A_estrella:
             ruta.append(est)
             id_actual = precedido_por.get(id_actual) # Vamos al predecesor (el origen no tiene, devuelve None y se acaba el bucle)     
         ruta.reverse()
+        transbordos.reverse()
         return ruta, transbordos
 
     # Vamos a definir la g(n)
     # Esta funcion nos deja ver cuando cuesta recorrer una arista, nos ayuda para ver cuanto sumar a g
-    def coste_conexion(self, conexion, hora: time) -> float:
-        # Si hay un transbordo, hay que ver a que linea cambia, luego la espera media de la hora en la que estamos
-        # Luego devuelve la espera mas el tiempo que se tarda andando, que se guarda para cada conexion
-        if conexion.es_transbordo:
-            linea_destino = self.red_metro.lineas[conexion.estacion_destino.id_linea]
-            return conexion.tiempo_segundos + linea_destino.espera_medio_segundos(hora)
+    def coste_conexion(self, conexion: Conexion, hora: float, estacion_actual: Estacion, precedido_por : dict[int,int]) -> float:
+        # Si se trata de un transbordo no hay que esperar al tren si no que devolvemos el tiempo que nos tenemos que desplazar al andén
+        if conexion.es_transbordo: return conexion.tiempo_segundos
+        espera = 0
+        id_anterior = precedido_por.get(estacion_actual.id_nodo)
+        # Si la anterior conexión fue transbordo o estamos empezando el viaje debemos añadir el tiempo de espera
+        if id_anterior is None or estacion_actual.id_linea != self.red_metro.estaciones[id_anterior].id_linea: 
+            espera = self.simulacion.tiempo_espera(conexion, hora)
+            # Si ya no pasan más trenes espera es -1, devolvemos este valor
+            if espera == -1: return -1
+            self.esperar_vehiculo = False
         # Como no hay trasbordo, es simplemente un tramo
-        return conexion.tiempo_segundos
-
-    # no nos podemos olvidar que al llegar a la estacion de origen hay que esperar a que pase el tren, para ello usamos esta funcion
-    # Coge un nodo y mira en que linea esta, luego devuelve la espera media de esa linea a esa hora
-    def espera_inicial(self, id_nodo: int, hora: time) -> float:
-        estacion = self.red_metro.estaciones[id_nodo]
-        return self.red_metro.lineas[estacion.id_linea].espera_medio_segundos(hora)
+        return conexion.tiempo_segundos + espera
 
     #Calculamos la distancia hasta la meta con la funcion que lleva de angulo a distancia y de distancia a tiempo
     # Miramos la manera mas rapida de llegar, osea con la velocidad maxima del metro

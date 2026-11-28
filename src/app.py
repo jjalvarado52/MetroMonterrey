@@ -14,7 +14,7 @@ from itinerario import CSS_ITINERARIO, partir_en_tramos, html_itinerario, espera
 redmetro = modelos.RedMetro(Path(__file__).parent / "datos.json")
 simulacion = SimulacionTrenes(redmetro)  # horarios inventados a partir de las frecuencias, ver trenes.py
 
-COLORES = {1: "#f2c200", 2: "#2E9E44", 3: "#D62828"}  # TODO: el color en el JSON es muy redundante y si esta escrito en español, aun mas
+COLORES = {1: "#f2c200", 2: "#2E9E44", 3: "#D62828", 101: "#0D47A1", 102: "#8E24AA", 103:"#E65100"}  # TODO: el color en el JSON es muy redundante y si esta escrito en español, aun mas
 
 # El círculo blanco con el borde del color de la línea. El icono "subway" viene con la fuente de iconos de NiceGUI
 CSS_ICONOS = """
@@ -193,7 +193,8 @@ async def pagina_principal():
             ui.notify("El metro no tiene servicio a esa hora (05:00 - 24:00)", type="warning"); return
 
         nivel = 1 if ascensor.value else 0  # TODO: confirmar qué significa cada nivel (0, 1, 2) del JSON
-        buscador = algoritmo.Buscador_A_estrella(redmetro)
+        # NOTA: nivel 0 es accesibilidad nula, nivel 1 es escaleras mecánicas y nivel 2 es ascensor (+ escaleras)
+        buscador = algoritmo.Buscador_A_estrella(redmetro, simulacion)
         try:
             res: algoritmo.Ruta = buscador.rutaOptima(origen.value, destino.value, minutos, nivel)
         except ValueError as error:

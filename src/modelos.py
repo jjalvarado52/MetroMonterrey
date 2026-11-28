@@ -1,3 +1,4 @@
+from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional, Union
@@ -5,6 +6,10 @@ import json
 import math
 from datetime import time
 from collections import defaultdict
+# TODO: revisar esta solución para q no de import circular
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from trenes import Recorrido
 
 # --- Parámetros del modelo de tiempos (supuestos, hay que justificarlos/referenciarlos en la memoria) ---
 VELOCIDAD_MEDIA_KMH = 35.0      # velocidad media del tren entre dos estaciones (acelera, va y frena)
@@ -47,6 +52,9 @@ def minutos_a_hora(minutos: float) -> str:
 def tiempo_minimo(distancia_media: float) -> float:
     # distancia_media viene en km (de distancia_km) y la velocidad en km/h -> pasamos a metros y m/s para que salgan segundos
     return distancia_media * 1000 / (VELOCIDAD_MAXIMA_KMH/3.6)
+
+def time_a_segundos(hora: time):
+    return hora.hour * 3600 + hora.minute * 60 + hora.second
 
 def _a_hora(texto_sacado: str) -> time:
     """Queremos convertir un texto como 07:00 en un objeto de time, para luego operar mas comodamente"""
@@ -133,6 +141,8 @@ class Conexion:
     estacion_destino: Estacion
     tiempo_segundos: float   # tiempo de viaje en tren, o tiempo andando si es transbordo (la espera se suma en el A*)
     es_transbordo: bool
+    recorrido: Optional['Recorrido'] = None
+    indice_parada: int = -1
 
 
 class RedMetro:
@@ -184,11 +194,18 @@ class RedMetro:
                         if otra is None: raise ValueError(F"Se intentó agregar un transbordo a la estación {datos_estacion['nombre']} que no existe en la carga del json")
                         origen.agregar_conexion(otra, TIEMPO_TRANSBORDO_SEG, True)
 
+    """Como los tiempos entre estaciones se declaran en el json y se almacenan en los objetos conexión, buscamos
+    el objeto correspondiente de dicho tipo"""
     def tiempo_tramo(self, a: Estacion, b: Estacion) -> float:
-        """Segundos de viaje entre dos estaciones seguidas: distancia / velocidad media + parada."""
+        for conexion in a.conexiones:
+            if conexion.estacion_destino == b: return conexion.tiempo_segundos
+        # Devolvemos -1 si no existe conexión entre ambas estaciones
+        return -1
+        """ IMPLE ANTERIOR BASADA EN DISTANCIAS
+        Segundos de viaje entre dos estaciones seguidas: distancia / velocidad media + parada.
         km = distancia_km(a.latitud, a.longitud, b.latitud, b.longitud)
         velocidad = VELOCIDAD_MEDIA_BUS_KMH if self.lineas[a.id_linea].es_bus else VELOCIDAD_MEDIA_KMH
-        return km / velocidad * 3600 + TIEMPO_PARADA_SEG
+        return km / velocidad * 3600 + TIEMPO_PARADA_SEG """
 
     def agregar_linea(self, linea: Linea):
         self.lineas[linea.id_linea] = linea
@@ -205,7 +222,8 @@ class RedMetro:
         return [e.id_linea for e in self.estaciones_por_nombre.get(nombre, [])]
 
     # Ponemos Optional por si no existe una estacion para dicho id_nodo
-    def obtener_estacion(self, id_nodo: int) -> Optional[Estacion]:
+    def obtener_estacion(self, id_nodo: Optional[int]) -> Optional[Estacion]:
+        if id_nodo is None: return None
         return self.estaciones.get(id_nodo)
 
     def buscar_estacion(self, nombre: str, linea: int) -> Optional[Estacion]:
