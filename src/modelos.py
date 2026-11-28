@@ -168,10 +168,10 @@ class RedMetro:
             for linea in datos_estacion['lineas']:
                 origen = self.buscar_estacion(datos_estacion['nombre'], linea)
                 if origen is None: raise ValueError(F"Se intentó agregar una conexión a la estación {datos_estacion['nombre']} que no existe en la carga del json")
-                for nombre_vecina in datos_estacion['conexion']:
-                    vecina = self.buscar_estacion(nombre_vecina, linea)
+                for vecina_tiempo in datos_estacion['conexion']:
+                    vecina = self.buscar_estacion(vecina_tiempo['estacion'], linea)
                     if vecina:
-                        origen.agregar_conexion(vecina, self.tiempo_tramo(origen, vecina), False)
+                        origen.agregar_conexion(vecina, vecina_tiempo['tiempo'], False)
                 for otra_linea in datos_estacion['lineas']:
                     if otra_linea != linea:
                         otra = self.buscar_estacion(datos_estacion['nombre'], otra_linea)
