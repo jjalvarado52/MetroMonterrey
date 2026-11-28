@@ -13,6 +13,8 @@ TIEMPO_PARADA_SEG = 20.0        # tiempo que el tren está parado en cada estaci
 TIEMPO_TRANSBORDO_SEG = 180.0   # tiempo andando entre andenes al hacer transbordo
 APERTURA_MIN = 5 * 60           # el metro abre a las 05:00 ...
 CIERRE_MIN = 24 * 60            # ... y cierra a las 24:00
+VELOCIDAD_MEDIA_BUS_KMH = 30.0   # velocidad media de un bus, se usa en la heurística (h nunca sobreestima)
+VELOCIDAD_MAXIMA_BUS_KMH = 50.0  # velocidad máxima de un bus, se usa en la heurística (h nunca sobreestima)
 
 
 def distancia_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -44,8 +46,7 @@ def minutos_a_hora(minutos: float) -> str:
 
 def tiempo_minimo(distancia_media: float) -> float:
     # distancia_media viene en km (de distancia_km) y la velocidad en km/h -> pasamos a metros y m/s para que salgan segundos
-    tiempo2 = distancia_media * 1000 / (VELOCIDAD_MAXIMA_KMH/3.6)
-    return tiempo2
+    return distancia_media * 1000 / (VELOCIDAD_MAXIMA_KMH/3.6)
 
 def _a_hora(texto_sacado: str) -> time:
     """Queremos convertir un texto como 07:00 en un objeto de time, para luego operar mas comodamente"""
@@ -77,9 +78,14 @@ class TramoHorario:
 class Linea:
     id_linea: int
     color: str
+    tipo: str = "metro"  # metro o bus
     frecuencias: list[TramoHorario] = field(default_factory=list) # tramos {'inicio', 'fin', 'segundos'}
     frecuencias_punta: list[TramoHorario] = field(default_factory=list) # tramos de hora punta, tienen prioridad sobre los normales
 
+    @property
+    def es_bus(self) -> bool:
+        return self.tipo == "bus"
+    
     # Dada una hora, nos da cada cuantos segundos pasa un tren
     # Priorizando primero la hora punta y luego las franjas horarias, si hay ambas gana la hora punta
     def intervalo_segundos(self, hora:time) -> float:
@@ -151,7 +157,7 @@ class RedMetro:
             frecuencias_punta = []
             for t in linea.get("frecuencias_hora_punta", []):
                 frecuencias_punta.append(TramoHorario(_a_hora(t['inicio']), _a_hora(t['fin']), t['segundos']))
-            self.agregar_linea(Linea(linea["numero"], linea['color'], frecuencias, frecuencias_punta))
+            self.agregar_linea(Linea(linea["numero"], linea['color'], linea.get("tipo", "metro"), frecuencias, frecuencias_punta))
             # Para cada franja del JSON queremos crear un tramo horario, el resultado es una lista con la franja        
 
         # Un nodo por cada (estación, línea)
@@ -171,18 +177,18 @@ class RedMetro:
                 for vecina_tiempo in datos_estacion['conexion']:
                     vecina = self.buscar_estacion(vecina_tiempo['estacion'], linea)
                     if vecina:
-                        origen.agregar_conexion(vecina, vecina_tiempo['tiempo'], False)
+                        origen.agregar_conexion(vecina, vecina_tiempo['tiempo']*60, False)
                 for otra_linea in datos_estacion['lineas']:
                     if otra_linea != linea:
                         otra = self.buscar_estacion(datos_estacion['nombre'], otra_linea)
                         if otra is None: raise ValueError(F"Se intentó agregar un transbordo a la estación {datos_estacion['nombre']} que no existe en la carga del json")
                         origen.agregar_conexion(otra, TIEMPO_TRANSBORDO_SEG, True)
 
-    @staticmethod
-    def tiempo_tramo(a: Estacion, b: Estacion) -> float:
+    def tiempo_tramo(self, a: Estacion, b: Estacion) -> float:
         """Segundos de viaje entre dos estaciones seguidas: distancia / velocidad media + parada."""
         km = distancia_km(a.latitud, a.longitud, b.latitud, b.longitud)
-        return km / VELOCIDAD_MEDIA_KMH * 3600 + TIEMPO_PARADA_SEG
+        velocidad = VELOCIDAD_MEDIA_BUS_KMH if self.lineas[a.id_linea].es_bus else VELOCIDAD_MEDIA_KMH
+        return km / velocidad * 3600 + TIEMPO_PARADA_SEG
 
     def agregar_linea(self, linea: Linea):
         self.lineas[linea.id_linea] = linea
