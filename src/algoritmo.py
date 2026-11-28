@@ -34,9 +34,10 @@ class Buscador_A_estrella:
     def __init__(self, red_metro: RedMetro):
         self.red_metro = red_metro
 
-    def algoritmo(self, ids_origen: set[int], ids_destino: set[int], hora: time, nivel_accesibilidad) -> tuple[list[Estacion], list[str], float]:
+    def algoritmo(self, ids_origen: set[int], ids_destino: set[int], hora: time, nivel_accesibilidad) -> tuple[list[Estacion], list[str], float, list[float], int]:
         # Implementación del algoritmo A* para encontrar la ruta óptima en el grafo
-        # Retorna una lista de id_nodo que representa la ruta encontrada.
+        # Retorna: estaciones de la ruta, nombres de los transbordos, coste total g(meta),
+        # la g de cada estación de la ruta y el número de nodos expandidos.
         
         # Declaramos la lista abierta que será una lista por prioridad (heapq) y 
         # la cerrada que será un conjunto (nos interesa estudiar la pertenencia)
@@ -44,6 +45,7 @@ class Buscador_A_estrella:
         g_actual: dict[int, float] = {} # Aquí guardamos el coste acumulado para cada nodo conocido g(n)
         precedido_por: dict[int,int] = {} # Guardamos qué nodo precede al actual en la ruta más corta encontrada
         cerrada: set[int] = set()
+        nodos_expandidos = 0 # Cuántos nodos sacamos de la abierta y expandimos (para medir la eficiencia en la memoria)
         # Como la meta puede ser un conjunto de nodos ya que hay estaciones con dos lineas, solo queremos un nodo de destino
         # Por lo tanto, como un set no se puede indexar lo convertimos en algo que se puede recorrer y con next cogemos el primero
         id_meta = next(iter(ids_destino))
@@ -60,8 +62,10 @@ class Buscador_A_estrella:
             if id_actual in ids_destino:
                 # Hemos llegado al destino, reconstruimos la ruta y la devolvemos
                 est_ruta, transbordos = self.reconstruir_ruta(id_actual, precedido_por)
-                return est_ruta, transbordos, g_actual[id_actual]
+                tiempos = [g_actual[est.id_nodo] for est in est_ruta] # g de cada estación de la ruta (la usa la interfaz para las horas)
+                return est_ruta, transbordos, g_actual[id_actual], tiempos, nodos_expandidos
             cerrada.add(id_actual)
+            nodos_expandidos += 1
             estacion = self.red_metro.obtener_estacion(id_actual)
             if estacion is None:
                 raise ValueError(f"No se encontró la estación con id_nodo {id_actual}") # Hemos llegado a un id_nodo que no corresponde a ninguna estación, error
@@ -83,7 +87,7 @@ class Buscador_A_estrella:
                     heapq.heappush(abierta, (g_tentativa + self.heuristica(id_vecino, id_meta), id_vecino))
                     g_actual[id_vecino] = g_tentativa
                     precedido_por[id_vecino] = id_actual # En la mejor ruta encontrada hasta ahora hasta id_vecino, le precede id_actual
-        return [], [], -1 # Si la lista abierta está vacía y no hemos alcanzado el destino, no existe un camino entre origen y destino       
+        return [], [], -1, [], nodos_expandidos # Si la lista abierta está vacía y no hemos alcanzado el destino, no existe un camino entre origen y destino       
 
     def reconstruir_ruta(self, id_destino: int, precedido_por: dict[int,int]) -> tuple[list[Estacion], list[str]]:
         ruta : list[Estacion] = []
@@ -94,10 +98,10 @@ class Buscador_A_estrella:
             est = self.red_metro.obtener_estacion(id_actual)
             if est is None: raise ValueError(F"No existe la estacion con id {id_actual}")
             # Si el nombre de la estación anterior y la actual es el mismo, se trata de un transbordo
-            if((est_ult_nombre is not None) and est_ult_nombre != est.nombre): transbordos.append(est_ult_nombre)
+            if((est_ult_nombre is not None) and est_ult_nombre == est.nombre): transbordos.append(est_ult_nombre)
             est_ult_nombre = est.nombre
             ruta.append(est)
-            id_actual = precedido_por[id_actual] # Vamos al predecesor     
+            id_actual = precedido_por.get(id_actual) # Vamos al predecesor (el origen no tiene, devuelve None y se acaba el bucle)     
         ruta.reverse()
         return ruta, transbordos
 
@@ -130,8 +134,9 @@ class Buscador_A_estrella:
         # Aqui transformamos los nombres de las estaciones pedidas en nodos, que es con lo que trabaja el grafo
         estacion_origen_ids = self.red_metro.ids_estaciones(nombre_origen)
         estacion_destino_ids = self.red_metro.ids_estaciones(nombre_destino)
-        repr_origen : Optional[Estacion]  = self.red_metro.obtener_estacion(next(iter(estacion_origen_ids)))
-        repr_destino : Optional[Estacion] = self.red_metro.obtener_estacion(next(iter(estacion_destino_ids)))
+        # next(..., None): si el nombre no existe el set está vacío y devolvemos None en vez de lanzar StopIteration
+        repr_origen : Optional[Estacion]  = self.red_metro.obtener_estacion(next(iter(estacion_origen_ids), None))
+        repr_destino : Optional[Estacion] = self.red_metro.obtener_estacion(next(iter(estacion_destino_ids), None))
         # Si alguna de las estaciones pedidas no existe lanza un error
         if repr_origen is None:
             raise ValueError(F"No existe la estacion de origen introducida {nombre_origen}")
@@ -146,7 +151,6 @@ class Buscador_A_estrella:
         if nombre_origen == nombre_destino:
             return Ruta([repr_origen], 0.0, hora)
         # Si no existe la ruta, tiempo est -1
-        lista_est, transbordos, tiempo_ruta = self.algoritmo(estacion_origen_ids, estacion_destino_ids, _a_hora(minutos_a_hora(hora)), nivel_accesibilidad)
-        # TODO: implementar que algoritmo devuelva nodos expandidos si lo consideramos necesario y la lista con las gs para todas las estaciones de la ruta
-        return Ruta(lista_est, tiempo_ruta, hora, transbordos, 0, [])
+        lista_est, transbordos, tiempo_ruta, tiempos, nodos_expandidos = self.algoritmo(estacion_origen_ids, estacion_destino_ids, _a_hora(minutos_a_hora(hora)), nivel_accesibilidad)
+        return Ruta(lista_est, tiempo_ruta, hora, transbordos, nodos_expandidos, tiempos)
         
