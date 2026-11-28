@@ -43,7 +43,8 @@ def minutos_a_hora(minutos: float) -> str:
     return f"{minutos // 60:02d}:{minutos % 60:02d}"
 
 def tiempo_minimo(distancia_media: float) -> float:
-    tiempo2 = distancia_media / (VELOCIDAD_MAXIMA_KMH/3.6)
+    # distancia_media viene en km (de distancia_km) y la velocidad en km/h -> pasamos a metros y m/s para que salgan segundos
+    tiempo2 = distancia_media * 1000 / (VELOCIDAD_MAXIMA_KMH/3.6)
     return tiempo2
 
 def _a_hora(texto_sacado: str) -> time:
@@ -148,7 +149,7 @@ class RedMetro:
             for t in linea["frecuencias"]:
                 frecuencias.append(TramoHorario(_a_hora(t['inicio']), _a_hora(t['fin']), t['segundos']))
             frecuencias_punta = []
-            for t in linea.get("Frecuencias_hora_punta", []):
+            for t in linea.get("frecuencias_hora_punta", []):
                 frecuencias_punta.append(TramoHorario(_a_hora(t['inicio']), _a_hora(t['fin']), t['segundos']))
             self.agregar_linea(Linea(linea["numero"], linea['color'], frecuencias, frecuencias_punta))
             # Para cada franja del JSON queremos crear un tramo horario, el resultado es una lista con la franja        
