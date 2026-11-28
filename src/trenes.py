@@ -8,6 +8,7 @@ lo que calcula el algoritmo cuadran.
 """
 from bisect import bisect_left
 from dataclasses import dataclass
+from datetime import time
 
 from modelos import RedMetro, Estacion, TramoHorario, APERTURA_MIN, CIERRE_MIN
 
@@ -71,10 +72,13 @@ class SimulacionTrenes:
     def horas_de_salida(self, id_linea: int) -> list[float]:
         """Segundos del día a los que sale un tren de cada cabecera."""
         linea = self.red.lineas[id_linea]
-        salidas, t = [], APERTURA_MIN * 60
+        salidas, t = [], APERTURA_MIN * 60  # t = segundos desde las 00:00; el primer tren sale al abrir
         while t < CIERRE_MIN * 60:
             salidas.append(t)
-            t += linea.frecuencias(int(t // 60))
+            # el siguiente tren sale cuando toque según la frecuencia de esa hora.
+            # intervalo_segundos (de modelos.py) pide un datetime.time, así que pasamos los segundos a hora:minuto
+            hora = time(int(t // 3600), int(t % 3600 // 60))
+            t += linea.intervalo_segundos(hora)
         return salidas
 
     def proximos_trenes(self, nombre: str, segundos_del_dia: float) -> list[tuple[int, str, float | None]]:
@@ -88,13 +92,10 @@ class SimulacionTrenes:
                 # el tren que sale de cabecera a la hora 's' pasa por aquí a la hora s + llegadas[i]
                 salidas = self.salidas[rec.id_linea]
                 k = bisect_left(salidas, segundos_del_dia - rec.llegadas[i])
-                for idx in range(k, min(k+3, len(salidas))):
-                    tiempo_espera = salidas[idx] + rec.llegadas[i] - segundos_actuales
-                    if tiempo_espera >= 0: 
-                        proximas_llegadas.append((rec.id_linea, rec.hacia, tiempo_espera))
-        proximas_llegadas.sort(key=lambda x : x[2])
-        return proximas_llegadas[:3]
-        
+                espera = salidas[k] + rec.llegadas[i] - segundos_del_dia if k < len(salidas) else None
+                resultado.append((rec.id_linea, rec.hacia, espera))
+        return resultado
+
     def trenes_en_marcha(self, segundos_del_dia: float) -> list[TrenEnMarcha]:
         """Todos los trenes que están circulando ahora mismo, con su posición."""
         trenes = []
