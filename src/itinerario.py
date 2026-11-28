@@ -52,6 +52,8 @@ class Tramo:
 
 
 def partir_en_tramos(res: Ruta, simulacion: SimulacionTrenes) -> list[Tramo]:
+    """Parte la ruta en tramos: cada vez que cambia la línea empieza un tramo nuevo.
+    Usa res.tiempos (la g de cada estación, que devuelve el A*) para poner las horas."""
     tramos: list[Tramo] = []
     for e, t in zip(res.estaciones, res.tiempos):
         if tramos and tramos[-1].id_linea == e.id_linea:
@@ -65,7 +67,8 @@ def partir_en_tramos(res: Ruta, simulacion: SimulacionTrenes) -> list[Tramo]:
 
 
 def direccion(simulacion: SimulacionTrenes, id_linea: int, desde: str, hasta: str) -> str:
-    # buscamos el sentido de la línea en el que 'desde' va antes que 'hasta'
+    """Hacia qué cabecera va el tren que hay que coger (lo que pone en el andén del metro).
+    Miramos los dos sentidos de la línea y nos quedamos con el que pasa antes por 'desde' que por 'hasta'."""
     for rec in simulacion.recorridos:
         if rec.id_linea == id_linea:
             nombres = [e.nombre for e in rec.estaciones]
@@ -74,11 +77,33 @@ def direccion(simulacion: SimulacionTrenes, id_linea: int, desde: str, hasta: st
     return "?"
 
 
-def html_itinerario(res: Ruta, tramos: list[Tramo], colores: dict[int, str]) -> str:
-    hora = lambda segundos: minutos_a_hora(res.hora_salida_min + segundos / 60)
+def espera_primer_tren(res: Ruta, tramos: list[Tramo], simulacion: SimulacionTrenes) -> float:
+    """Segundos que hay que esperar en el origen hasta que pasa el tren que tenemos que coger.
+
+    El A* usa una espera media (la mitad de la frecuencia) porque no sabe cuándo pasa cada tren.
+    Aquí miramos en la simulación el próximo tren de verdad: el de la línea y la dirección del
+    primer tramo, a la hora de salida. Es el mismo tren que se ve moverse en el mapa."""
+    primero = tramos[0]
+    segundos_salida = res.hora_salida_min * 60
+    for id_linea, hacia, espera in simulacion.proximos_trenes(primero.estaciones[0].nombre, segundos_salida):
+        if id_linea == primero.id_linea and hacia == primero.hacia and espera is not None:
+            return espera
+    # si la simulación no tiene ningún tren (p. ej. ya no pasan más hoy), nos quedamos con la espera media del A*
+    return primero.tiempos[0]
+
+
+def html_itinerario(res: Ruta, tramos: list[Tramo], colores: dict[int, str], espera_inicial: float) -> str:
+    """Monta el HTML del panel: un resumen arriba y debajo el viaje paso a paso
+    (origen, qué tren coger, transbordos andando y llegada).
+    espera_inicial: segundos hasta que pasa el primer tren (ver espera_primer_tren)."""
+    # Los tiempos del A* (res.tiempos) empiezan con la espera media. La cambiamos por la espera real,
+    # así que todas las horas de después se mueven lo mismo: 'desfase' segundos (puede ser negativo)
+    desfase = espera_inicial - res.tiempos[0]
+    hora = lambda segundos: minutos_a_hora(res.hora_salida_min + (segundos + desfase) / 60)
     badge = lambda l: f'<span class="badge{" amarilla" if l == 1 else ""}" style="background:{colores[l]}">L{l}</span>'
 
     def fila(clase: str, t: str, via: str, info: str) -> str:
+        # una fila del panel: hora | trozo de vía | texto
         return f'<div class="fila {clase}"><div class="hora">{t}</div><div class="via">{via}</div><div class="info">{info}</div></div>'
 
     def media(clase: str, color: str | None) -> str:
@@ -93,9 +118,16 @@ def html_itinerario(res: Ruta, tramos: list[Tramo], colores: dict[int, str]) -> 
     # resumen de arriba: tiempo, hora de llegada y las líneas que se cogen
     lineas = ' <span class="material-icons peq">chevron_right</span> '.join(badge(t.id_linea) for t in tramos)
     n_transbordos = len(tramos) - 1
+    # Tiempo total = espera hasta el primer tren + trayecto (todo lo demás: viajes, transbordos y sus esperas).
+    # Redondeamos el total y la espera, y el trayecto es lo que queda: así las dos partes siempre suman el total
+    total_min = round((res.tiempo_total_seg + desfase) / 60)
+    espera_min = round(espera_inicial / 60)
+    trayecto_min = total_min - espera_min
     partes.append(
-        f'<div style="margin-bottom:10px"><div style="font-size:20px;font-weight:bold">{res.tiempo_total_min:.0f} min</div>'
-        f'<div class="sub">Llegada a las {res.hora_llegada} · '
+        f'<div style="margin-bottom:10px"><div style="font-size:20px;font-weight:bold">{total_min} min</div>'
+        f'<div class="sub"><span class="material-icons peq">schedule</span> {espera_min} min de espera '
+        f'+ {trayecto_min} min de trayecto</div>'
+        f'<div class="sub">Llegada a las {hora(res.tiempo_total_seg)} · '
         f'{"sin transbordos" if n_transbordos == 0 else f"{n_transbordos} transbordo" + ("s" if n_transbordos > 1 else "")}</div>'
         f'<div style="margin-top:6px">{lineas}</div></div>')
 
@@ -105,7 +137,8 @@ def html_itinerario(res: Ruta, tramos: list[Tramo], colores: dict[int, str]) -> 
 
         # estación donde se coge el tren (el origen, o la del transbordo ya en el andén de la nueva línea)
         if i == 0:
-            partes.append(fila("grande", hora(0), media("abajo", color) + f'<span class="punto" style="border-color:{color}"></span>',
+            # el origen va con la hora de salida tal cual (no se mueve con el desfase: es cuando llegas tú al andén)
+            partes.append(fila("grande", minutos_a_hora(res.hora_salida_min), media("abajo", color) + f'<span class="punto" style="border-color:{color}"></span>',
                                f'<div class="nombre">{escape(primera.nombre)}</div><div class="sub">Origen</div>'))
         else:
             llegada_anden = tramos[i - 1].tiempos[-1] + TIEMPO_TRANSBORDO_SEG
@@ -120,9 +153,18 @@ def html_itinerario(res: Ruta, tramos: list[Tramo], colores: dict[int, str]) -> 
             fila("", hora(t), media("entera", color) + f'<span class="puntito" style="border-color:{color}"></span>',
                  f'<span style="font-size:13px">{escape(e.nombre)}</span>')
             for e, t in zip(tramo.estaciones[1:-1], tramo.tiempos[1:-1]))
+        if i == 0:
+            # en el origen sabemos cuándo pasa el tren (simulación), así que damos la hora exacta
+            if espera_inicial < 60:
+                texto_espera = f"Tu tren está llegando ({hora(tramo.tiempos[0])})"
+            else:
+                texto_espera = f"Tu tren pasa a las <b>{hora(tramo.tiempos[0])}</b> · {espera_min} min de espera"
+        else:
+            # en los transbordos seguimos con la espera media que usa el A*
+            texto_espera = f"Espera aprox. {espera / 60:.0f} min"
         cabecera = fila("", "", media("entera", color),
                         f'<div>{badge(tramo.id_linea)} Dirección <b>{escape(tramo.hacia)}</b></div>'
-                        f'<div class="sub">Espera aprox. {espera / 60:.0f} min</div>'
+                        f'<div class="sub">{texto_espera}</div>'
                         f'<div class="sub"><span class="material-icons flecha">chevron_right</span>'
                         f'{viaje:.0f} min ({n_paradas} parada{"s" if n_paradas != 1 else ""})</div>')
         if intermedias:
