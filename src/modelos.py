@@ -195,8 +195,10 @@ class RedMetro:
                         origen.agregar_conexion(otra, TIEMPO_TRANSBORDO_SEG, True)
 
     """Como los tiempos entre estaciones se declaran en el json y se almacenan en los objetos conexión, buscamos
-    el objeto correspondiente de dicho tipo"""
-    def tiempo_tramo(self, a: Estacion, b: Estacion) -> float:
+    el objeto correspondiente de dicho tipo, puede ser un método estático ya que no utiliza los datos de la
+    instancia que hemos creado (valdría para otras redes si se ampliara la aplicación, etc)"""
+    @staticmethod
+    def tiempo_tramo(a: Estacion, b: Estacion) -> float:
         for conexion in a.conexiones:
             if conexion.estacion_destino == b: return conexion.tiempo_segundos
         # Devolvemos -1 si no existe conexión entre ambas estaciones

@@ -8,7 +8,7 @@ from nicegui import ui
 import algoritmo
 import modelos
 from trenes import SimulacionTrenes
-from itinerario import CSS_ITINERARIO, partir_en_tramos, html_itinerario, espera_primer_tren
+from itinerario import CSS_ITINERARIO, partir_en_tramos, html_itinerario
 
 # La red se carga una sola vez y no se modifica, así que se puede compartir entre todos los usuarios
 redmetro = modelos.RedMetro(Path(__file__).parent / "datos.json")
@@ -237,8 +237,7 @@ async def pagina_principal():
         with resultado:
             # sanitize=False porque el HTML lo generamos nosotros (y los nombres van escapados)
             tramos = partir_en_tramos(res, simulacion)
-            espera_inicial = espera_primer_tren(res, tramos, simulacion)  # cuánto falta para que pase nuestro tren
-            ui.html(html_itinerario(res, tramos, COLORES, espera_inicial), sanitize=False).classes("w-full")
+            ui.html(html_itinerario(res, tramos, COLORES), sanitize=False).classes("w-full")
 
     trenes_en_mapa = {}  # id del tren -> su marcador, para moverlo en vez de crearlo cada vez
 
