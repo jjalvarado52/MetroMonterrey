@@ -99,9 +99,17 @@ def dibujar_red(mapa) -> dict:
     for e in redmetro.estaciones.values():
         for c in e.conexiones:
             if not c.es_transbordo and (c.estacion_destino.id_nodo, e.id_nodo) not in ya_conexiones:
-                mapa.generic_layer(name="polyline", args=[
-                    [(e.latitud, e.longitud), (c.estacion_destino.latitud, c.estacion_destino.longitud)],
-                    {"color": COLORES[e.id_linea], "weight": 10}])
+                if(e.id_linea > 3):
+                    mapa.generic_layer(name="polyline", args=[
+                                            [(e.latitud, e.longitud), (c.estacion_destino.latitud, c.estacion_destino.longitud)],
+                                            {"color": "white", "weight": 7, "opacity": 0.9}])
+                    mapa.generic_layer(name="polyline", args=[
+                        [(e.latitud, e.longitud), (c.estacion_destino.latitud, c.estacion_destino.longitud)],
+                        {"color": COLORES[e.id_linea], "weight": 5, "dashArray": "1%, 1%"}])
+                else:
+                    mapa.generic_layer(name="polyline", args=[
+                        [(e.latitud, e.longitud), (c.estacion_destino.latitud, c.estacion_destino.longitud)],
+                        {"color": COLORES[e.id_linea], "weight": 10}])
                 ya_conexiones.add((e.id_nodo, c.estacion_destino.id_nodo))
 
     # un marcador por estación (no por nodo), así las de transbordo no salen dos veces
