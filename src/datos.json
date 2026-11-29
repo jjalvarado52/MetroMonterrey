@@ -380,7 +380,13 @@
                 },
                 {
                     "estacion": "Y Griega",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea" : 1
+                },
+                {
+                    "estacion": "Y Griega",
+                    "tiempo": 3,
+                    "linea" : 102
                 }
             ],
             "latitud": 25.683853650570857,
@@ -396,7 +402,13 @@
             "conexion": [
                 {
                     "estacion": "Parque Fundidora",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea" : 1
+                },
+                {
+                    "estacion": "Parque Fundidora",
+                    "tiempo": 3,
+                    "linea" : 102
                 },
                 {
                     "estacion": "Eloy Cavazos",
