@@ -12,11 +12,12 @@ from itinerario import CSS_ITINERARIO, partir_en_tramos, html_itinerario
 
 # La red se carga una sola vez y no se modifica, así que se puede compartir entre todos los usuarios
 redmetro = modelos.RedMetro(Path(__file__).parent / "datos.json")
-simulacion = SimulacionTrenes(redmetro)  # horarios inventados a partir de las frecuencias, ver trenes.py
+simulacion = SimulacionTrenes(redmetro)
 
 #TODO: 
     #los trenes que se muestran sobre el mapa, en qué momento están?
-COLORES = [l.color for l in redmetro.lineas.values()] 
+
+COLORES = {l.id_linea : l.color for l in redmetro.lineas.values()}
 
 # El círculo blanco con el borde del color de la línea. El icono "subway" viene con la fuente de iconos de NiceGUI
 CSS_ICONOS = """
@@ -50,13 +51,11 @@ def ahora(hora_monterrey: bool = True) -> datetime:
 
 
 def segundos_del_dia(momento: datetime) -> int:
-    """Pasa una fecha/hora a segundos desde las 00:00, que es como trabaja la simulación de trenes."""
     return momento.hour * 3600 + momento.minute * 60 + momento.second
 
 
-def html_icono(nombre: str) -> str:
-    """Icono de una estación en el mapa: círculo blanco con el borde del color de su línea.
-    Se devuelve como texto porque es código JS (L.divIcon) que se ejecuta en el navegador."""
+#TODO: distinguir entre iconos de tren y de bus. Crear icono de bus
+def html_icono_estacion(nombre: str) -> str:
     colores = [redmetro.lineas[l].color for l in redmetro.lineas_de(nombre)]
     if len(colores) == 1:
         clase, tam = "icono-estacion", 22
@@ -73,7 +72,6 @@ def html_icono(nombre: str) -> str:
 
 
 def html_popup(nombre: str, momento: datetime) -> str:
-    """Lo que sale al pinchar en una estación: cuándo llega el próximo tren en cada sentido."""
     segundos = segundos_del_dia(momento)
     filas = ""
     for id_linea, hacia, espera in simulacion.proximos_trenes(nombre, segundos):
@@ -88,18 +86,16 @@ def html_popup(nombre: str, momento: datetime) -> str:
     #TODO: mejorar la estética de los botones
     filas += f"<div><button style = \"  \" onclick=\"emitEvent('elegir_origen', '{nombre}')\">Elegir origen</button></div>"
     filas += f"<div><button onclick=\"emitEvent('elegir_destino', '{nombre}')\">Elegir destino</button></div>"
-    return (f'<div style="font-size:14px"><b>{nombre}</b>{filas}'
+    return (f'<div style="font-size:14px"><b>{nombre}</b>{filas}'   #me parece que aquí va un json.dumps, pero me daba error el dumps y asi, no
             f'<div style="color:gray;font-size:11px;margin-top:6px">Aprox. · son las {momento:%H:%M}</div></div>')
 
 
 def html_icono_tren(id_linea: int) -> str:
-    """Icono de un tren en el mapa: cuadradito del color de la línea con un tren blanco dentro."""
     html = f'<div class="icono-tren" style="background:{redmetro.lineas[id_linea].color}"><i class="material-icons">train</i></div>'
-    return f"L.divIcon({{className: '', html: {json.dumps(html)}, iconSize: [22, 22], iconAnchor: [11, 11]}})"  #json.dumps??
+    return f"L.divIcon({{className: '', html: {json.dumps(html)}, iconSize: [22, 22], iconAnchor: [11, 11]}})"
 
 
 def dibujar_red(mapa) -> dict:
-    """Pinta las líneas y pone un icono por estación. Devuelve {nombre: marcador} para poder configurarlos luego."""
     ya_conexiones = set()  # para no dibujar dos veces el mismo tramo (A->B y B->A)
     for e in redmetro.estaciones.values():
         for c in e.conexiones:
@@ -125,30 +121,26 @@ def dibujar_red(mapa) -> dict:
 
 
 def configurar_marcadores(marcadores: dict):
-    """A cada estación le pone su icono, el nombre al pasar el ratón y la ventanita al hacer clic."""
     # Esto solo se puede hacer cuando el mapa ya está cargado en el navegador (si no, NiceGUI ignora las llamadas).
-    # Los métodos con ':' delante reciben código JS en vez de valores normales
     for nombre, marcador in marcadores.items():
-        marcador.run_method(":setIcon", html_icono(nombre))
+        marcador.run_method(":setIcon", html_icono_estacion(nombre))
         marcador.run_method("bindTooltip", nombre, {"direction": "top"})  # hover -> nombre
         marcador.run_method("bindPopup", f"<b>{nombre}</b>", {"minWidth": 310})  # el contenido de verdad se pone al hacer clic
-        # al hacer clic quitamos el tooltip (si no se queda debajo del popup) y avisamos a Python
-        # con un evento propio, que lo recoge ui.on('estacion_click', ...)
         marcador.run_method(":on", "'click'",
                             f"(e) => {{ e.target.closeTooltip(); emitEvent('estacion_click', {json.dumps(nombre)}); }}")
 
 
 @ui.page("/")  # cada usuario que abre la página tiene sus propios controles y su propia ruta
 async def pagina_principal():
-    """Construye la página: formulario a la izquierda, mapa a la derecha, y conecta los botones y eventos."""
+    #Construcción de la página
     ui.add_css(CSS_ICONOS)
     ui.add_css(CSS_ITINERARIO)
-    with ui.header().classes("items-center"):  # header fijo en la parte superior de la pantalla
+    with ui.header().classes("items-center"):
         ui.label("Metrorrey · Planificador de rutas").classes("text-xl font-bold")
         ui.label("Planifica tu viaje en el metro de Monterrey").classes("text-sm text-gray-500")
 
-    nombres = redmetro.nombres_estaciones()  # cada estación una sola vez (también las de transbordo)
-    estado = {"capas_ruta": []}  # capas de la ruta dibujada, para poder borrarlas en la siguiente búsqueda
+    nombres = redmetro.nombres_estaciones()
+    estado = {"capas_ruta": []} #por qué es un diccionario y no una lista directamente???
 
     with ui.row().classes("w-full no-wrap items-start"):
         # columna izquierda: formulario de búsqueda
@@ -174,34 +166,37 @@ async def pagina_principal():
             options={
                 "minZoom": 13,
                 "maxZoom": 17,
-                "maxBounds": [[25.60, -100.39], [25.82, -100.22]],  # que no se pueda mover a otra ciudad
+                "maxBounds": [[25.60, -100.39], [25.82, -100.22]],  # limitamos el movimiento del mapa a Monterrey
                 "maxBoundsViscosity": 1.0,
             },
         ).classes("grow").style("height: 85vh")
     marcadores = dibujar_red(mapa)
 
     def estacion_pulsada(e):
-        """Al pinchar una estación rellena su ventanita con los próximos trenes."""
-        # e.args es el nombre que mandamos desde JS; calculamos el popup en ese momento para que la hora sea la actual
         nombre = e.args
         if nombre in marcadores:
             marcadores[nombre].run_method("setPopupContent", html_popup(nombre, ahora(hora_mty.value)))
 
+    #respondemos a los eventos custom que lanzamos al pulsar en las estaciones y botones 
     ui.on("estacion_click", estacion_pulsada)
     ui.on("elegir_origen", lambda e: origen.set_value(e.args))
     ui.on("elegir_destino", lambda e: destino.set_value(e.args))
 
     def calcular():
-        """Botón "Calcular ruta": comprueba los datos, llama al A* y pinta la ruta en el mapa y el itinerario."""
+        #lo movería arriba para no crear varios buscadores para una misma página?? acaso tiene sentido?? acaso tiene sentido sacarlo del entorno asíncrono??
+        buscador = algoritmo.Buscador_A_estrella(redmetro, simulacion)
+        #calcula y muestra la ruta 
         resultado.clear()  # limpia el resultado anterior
         for capa in estado["capas_ruta"]:
             mapa.remove_layer(capa)  # borra la ruta dibujada anteriormente
         estado["capas_ruta"] = []
 
+        #lanzamos errores si es necesario
         if not origen.value or not destino.value:
             ui.notify("Elige origen y destino", type="warning"); return
         if origen.value == destino.value:
             ui.notify("Origen y destino son la misma estación", type="warning"); return
+
         try:
             minutos = modelos.hora_a_minutos(hora.value)
         except ValueError as error:
@@ -209,14 +204,15 @@ async def pagina_principal():
         if not modelos.en_servicio(minutos):
             ui.notify("El metro no tiene servicio a esa hora (05:00 - 24:00)", type="warning"); return
 
+        #establecemos el nivel de accesibilidad
+        # NOTA: nivel 0 es accesibilidad nula, nivel 1 es escaleras mecánicas y nivel 2 es ascensor (+ escaleras)
         if ascensor.value:
             nivel = 2
         elif escaleras_mecanicas.value:
             nivel = 1
         else:
             nivel = 0
-        # NOTA: nivel 0 es accesibilidad nula, nivel 1 es escaleras mecánicas y nivel 2 es ascensor (+ escaleras)
-        buscador = algoritmo.Buscador_A_estrella(redmetro, simulacion)
+        
         try:
             res: algoritmo.Ruta = buscador.rutaOptima(origen.value, destino.value, minutos, nivel)
         except ValueError as error:
@@ -234,10 +230,7 @@ async def pagina_principal():
         if minutos + res.tiempo_total_min > modelos.CIERRE_MIN:
             ui.notify("Ojo: llegarías después del cierre del metro (24:00)", type="warning")
 
-        # La ruta en azul, gordita y con las puntas redondeadas. Debajo va otra línea blanca un poco más
-        # ancha que hace de borde, para que se distinga bien encima de los colores de las líneas.
-        # Las estaciones y los trenes son marcadores y Leaflet siempre los pinta por encima de las líneas,
-        # así que la ruta no los tapa.
+        #pintamos la ruta sobre el mapa
         puntos = [(e.latitud, e.longitud) for e in res.estaciones]
         redondo = {"lineCap": "round", "lineJoin": "round"}
         estado["capas_ruta"] = [
