@@ -15,9 +15,7 @@ redmetro = modelos.RedMetro(Path(__file__).parent / "datos.json")
 simulacion = SimulacionTrenes(redmetro)  # horarios inventados a partir de las frecuencias, ver trenes.py
 
 #TODO: 
-    #seleccionar todas las posibilidades de accesibilidad
     #los trenes que se muestran sobre el mapa, en qué momento están?
-    #quiza un boton para poner la parada seleccionada de origen/destino
 COLORES = [l.color for l in redmetro.lineas.values()] 
 
 # El círculo blanco con el borde del color de la línea. El icono "subway" viene con la fuente de iconos de NiceGUI
@@ -160,6 +158,8 @@ async def pagina_principal():
             ui.separator()
             ui.label("Opciones").classes("font-bold")
             ascensor = ui.checkbox("Solo estaciones con ascensor")
+            escaleras_mecanicas = ui.checkbox("Solo estaciones con escaleras mecánicas")
+            #escaleras_mecanicas.bind_value_from(target_object=ascensor, target_name="value") de momento la quito
             hora = ui.input("Hora de salida (HH:MM)", value="08:00")
             ver_trenes = ui.switch("Ver trenes en el mapa", value=True)
             hora_mty = ui.switch("Usar hora de Monterrey", value=True)
@@ -208,7 +208,12 @@ async def pagina_principal():
         if not modelos.en_servicio(minutos):
             ui.notify("El metro no tiene servicio a esa hora (05:00 - 24:00)", type="warning"); return
 
-        nivel = 1 if ascensor.value else 0  # TODO: confirmar qué significa cada nivel (0, 1, 2) del JSON
+        if ascensor.value:
+            nivel = 2
+        elif escaleras_mecanicas.value:
+            nivel = 1
+        else:
+            nivel = 0
         # NOTA: nivel 0 es accesibilidad nula, nivel 1 es escaleras mecánicas y nivel 2 es ascensor (+ escaleras)
         buscador = algoritmo.Buscador_A_estrella(redmetro, simulacion)
         try:
