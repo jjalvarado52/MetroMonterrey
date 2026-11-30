@@ -14,6 +14,10 @@ from itinerario import CSS_ITINERARIO, partir_en_tramos, html_itinerario
 redmetro = modelos.RedMetro(Path(__file__).parent / "datos.json")
 simulacion = SimulacionTrenes(redmetro)  # horarios inventados a partir de las frecuencias, ver trenes.py
 
+#TODO: 
+    #seleccionar todas las posibilidades de accesibilidad
+    #los trenes que se muestran sobre el mapa, en qué momento están?
+    #quiza un boton para poner la parada seleccionada de origen/destino
 COLORES = [l.color for l in redmetro.lineas.values()] 
 
 # El círculo blanco con el borde del color de la línea. El icono "subway" viene con la fuente de iconos de NiceGUI
@@ -83,6 +87,8 @@ def html_popup(nombre: str, momento: datetime) -> str:
         filas += (f'<div style="margin-top:4px; display:flex; justify-content:space-between; gap:12px">'
                   f'<span><span style="background:{redmetro.lineas[id_linea].color};color:white;border-radius:4px;'
                   f'padding:0 5px;font-weight:bold">L{id_linea}</span> → {hacia}</span><span>{texto}</span></div>')
+    filas += f"<div><button style = \"  \" onclick=\"emitEvent('elegir_origen', '{nombre}')\">Elegir origen</button></div>"
+    filas += f"<div><button onclick=\"emitEvent('elegir_destino', '{nombre}')\">Elegir destino</button></div>"
     return (f'<div style="font-size:14px"><b>{nombre}</b>{filas}'
             f'<div style="color:gray;font-size:11px;margin-top:6px">Aprox. · son las {momento:%H:%M}</div></div>')
 
@@ -181,6 +187,8 @@ async def pagina_principal():
             marcadores[nombre].run_method("setPopupContent", html_popup(nombre, ahora(hora_mty.value)))
 
     ui.on("estacion_click", estacion_pulsada)
+    ui.on("elegir_origen", lambda e: origen.set_value(e.args))
+    ui.on("elegir_destino", lambda e: destino.set_value(e.args))
 
     def calcular():
         """Botón "Calcular ruta": comprueba los datos, llama al A* y pinta la ruta en el mapa y el itinerario."""
