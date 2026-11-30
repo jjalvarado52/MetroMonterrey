@@ -3,7 +3,7 @@
         {
             "numero": 1,
             "tipo": "metro",
-            "color": "amarillo",
+            "color": "#f2c200",
             "frecuencias": [
                 { "inicio": "05:00", "fin": "10:00", "segundos": 600 },
                 { "inicio": "10:00", "fin": "14:30", "segundos": 900 },
@@ -18,7 +18,7 @@
         {
             "numero": 2,
             "tipo": "metro",
-            "color": "verde",
+            "color": "#2E9E44",
             "frecuencias": [
                 { "inicio": "05:00", "fin": "10:00", "segundos": 600 },
                 { "inicio": "10:00", "fin": "14:30", "segundos": 900 },
@@ -33,7 +33,7 @@
         {
             "numero": 3,
             "tipo": "metro",
-            "color": "rojo",
+            "color": "#D62828",
             "frecuencias": [
                 { "inicio": "05:00", "fin": "23:00", "segundos": 900 },
                 { "inicio": "23:00", "fin": "24:00", "segundos": 600 }
@@ -42,7 +42,7 @@
         {
             "numero": 101,
             "tipo": "bus",
-            "color": "verde",
+            "color": "#0D47A1",
             "frecuencias": [
                 { "inicio": "05:00", "fin": "22:00", "segundos": 720 },
                 { "inicio": "22:00", "fin": "24:00", "segundos": 1200 }
@@ -55,7 +55,7 @@
         {
             "numero": 102,
             "tipo": "bus",
-            "color": "rojo",
+            "color": "#8E24AA",
             "frecuencias": [
                 { "inicio": "05:00", "fin": "22:00", "segundos": 600 },
                 { "inicio": "22:00", "fin": "24:00", "segundos": 1200 }
@@ -68,7 +68,7 @@
         {
             "numero": 103,
             "tipo": "bus",
-            "color": "amarillo",
+            "color": "#E65100",
             "frecuencias": [
                 { "inicio": "05:00", "fin": "22:00", "segundos": 600 },
                 { "inicio": "22:00", "fin": "24:00", "segundos": 1200 }

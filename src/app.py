@@ -14,7 +14,7 @@ from itinerario import CSS_ITINERARIO, partir_en_tramos, html_itinerario
 redmetro = modelos.RedMetro(Path(__file__).parent / "datos.json")
 simulacion = SimulacionTrenes(redmetro)  # horarios inventados a partir de las frecuencias, ver trenes.py
 
-COLORES = {1: "#f2c200", 2: "#2E9E44", 3: "#D62828", 101: "#0D47A1", 102: "#8E24AA", 103:"#E65100"}  # TODO: el color en el JSON es muy redundante y si esta escrito en español, aun mas
+COLORES = [l.color for l in redmetro.lineas.values()] 
 
 # El círculo blanco con el borde del color de la línea. El icono "subway" viene con la fuente de iconos de NiceGUI
 CSS_ICONOS = """
@@ -55,7 +55,7 @@ def segundos_del_dia(momento: datetime) -> int:
 def html_icono(nombre: str) -> str:
     """Icono de una estación en el mapa: círculo blanco con el borde del color de su línea.
     Se devuelve como texto porque es código JS (L.divIcon) que se ejecuta en el navegador."""
-    colores = [COLORES[l] for l in redmetro.lineas_de(nombre)]
+    colores = [redmetro.lineas[l].color for l in redmetro.lineas_de(nombre)]
     if len(colores) == 1:
         clase, tam = "icono-estacion", 22
         estilo = f"border-color: {colores[0]};"
@@ -81,7 +81,7 @@ def html_popup(nombre: str, momento: datetime) -> str:
             minutos = int(espera // 60)
             texto = "<b>llegando</b>" if minutos == 0 else f"<b>{minutos} min</b>"
         filas += (f'<div style="margin-top:4px; display:flex; justify-content:space-between; gap:12px">'
-                  f'<span><span style="background:{COLORES[id_linea]};color:white;border-radius:4px;'
+                  f'<span><span style="background:{redmetro.lineas[id_linea].color};color:white;border-radius:4px;'
                   f'padding:0 5px;font-weight:bold">L{id_linea}</span> → {hacia}</span><span>{texto}</span></div>')
     return (f'<div style="font-size:14px"><b>{nombre}</b>{filas}'
             f'<div style="color:gray;font-size:11px;margin-top:6px">Aprox. · son las {momento:%H:%M}</div></div>')
@@ -89,7 +89,7 @@ def html_popup(nombre: str, momento: datetime) -> str:
 
 def html_icono_tren(id_linea: int) -> str:
     """Icono de un tren en el mapa: cuadradito del color de la línea con un tren blanco dentro."""
-    html = f'<div class="icono-tren" style="background:{COLORES[id_linea]}"><i class="material-icons">train</i></div>'
+    html = f'<div class="icono-tren" style="background:{redmetro.lineas[id_linea].color}"><i class="material-icons">train</i></div>'
     return f"L.divIcon({{className: '', html: {json.dumps(html)}, iconSize: [22, 22], iconAnchor: [11, 11]}})"  #json.dumps??
 
 
@@ -105,11 +105,11 @@ def dibujar_red(mapa) -> dict:
                                             {"color": "white", "weight": 7, "opacity": 0.9}])
                     mapa.generic_layer(name="polyline", args=[
                         [(e.latitud, e.longitud), (c.estacion_destino.latitud, c.estacion_destino.longitud)],
-                        {"color": COLORES[e.id_linea], "weight": 5, "dashArray": "1%, 1%"}])
+                        {"color": redmetro.lineas[e.id_linea].color, "weight": 5, "dashArray": "1%, 1%"}])
                 else:
                     mapa.generic_layer(name="polyline", args=[
                         [(e.latitud, e.longitud), (c.estacion_destino.latitud, c.estacion_destino.longitud)],
-                        {"color": COLORES[e.id_linea], "weight": 10}])
+                        {"color": redmetro.lineas[e.id_linea].color, "weight": 10}])
                 ya_conexiones.add((e.id_nodo, c.estacion_destino.id_nodo))
 
     # un marcador por estación (no por nodo), así las de transbordo no salen dos veces
