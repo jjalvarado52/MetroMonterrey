@@ -67,8 +67,12 @@ class SimulacionTrenes:
 
     def ordenar_linea(self, id_linea: int) -> list[Estacion]:
         """Recorre la línea de una punta a la otra. La cabecera es la estación con un solo vecino de su línea."""
-        nodos = [e for e in self.red.estaciones.values() if e.id_linea == id_linea]
         vecinos = lambda e: [c.estacion_destino for c in e.conexiones if not c.es_transbordo]
+        nodos = [e for e in self.red.estaciones.values() if e.id_linea == id_linea]
+        actual = next((e for e in nodos if len(vecinos(e)) == 1), None)
+        if actual is None:
+            detalle = [(e.nombre, len(vecinos(e))) for e in nodos]
+            raise ValueError(f"La línea {id_linea} no tiene cabecera (1 vecino). Nodos: {detalle}")
         actual = next(e for e in nodos if len(vecinos(e)) == 1)
         orden, anterior = [actual], None
         while True:

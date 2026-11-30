@@ -40,7 +40,7 @@
             ]
         },
         {
-            "numero": 101,
+            "numero": 201,
             "tipo": "bus",
             "color": "#0D47A1",
             "frecuencias": [
@@ -53,7 +53,7 @@
             ]
         },
         {
-            "numero": 102,
+            "numero": 108,
             "tipo": "bus",
             "color": "#8E24AA",
             "frecuencias": [
@@ -66,7 +66,7 @@
             ]
         },
         {
-            "numero": 103,
+            "numero": 218,
             "tipo": "bus",
             "color": "#E65100",
             "frecuencias": [
@@ -77,6 +77,45 @@
                 { "inicio": "06:00", "fin": "09:30", "segundos": 480 },
                 { "inicio": "17:00", "fin": "21:00", "segundos": 480 }
             ]
+        },
+        {
+            "numero": 314,
+            "tipo": "bus",
+            "color": "#00838F",
+            "frecuencias": [
+                { "inicio": "05:00", "fin": "22:00", "segundos": 600 },
+                { "inicio": "22:00", "fin": "24:00", "segundos": 1200 }
+            ],
+            "frecuencias_hora_punta": [
+                { "inicio": "06:00", "fin": "09:30", "segundos": 360 },
+                { "inicio": "17:00", "fin": "21:00", "segundos": 360 }
+            ]
+        },
+        {
+            "numero": 223,
+            "tipo": "bus",
+            "color": "#C2185B",
+            "frecuencias": [
+                { "inicio": "05:00", "fin": "22:00", "segundos": 600 },
+                { "inicio": "22:00", "fin": "24:00", "segundos": 1200 }
+            ],
+            "frecuencias_hora_punta": [
+                { "inicio": "06:00", "fin": "09:30", "segundos": 360 },
+                { "inicio": "17:00", "fin": "21:00", "segundos": 360 }
+            ]
+        },
+        {
+            "numero": 209,
+            "tipo": "bus",
+            "color": "#5D4037",
+            "frecuencias": [
+                { "inicio": "05:00", "fin": "22:00", "segundos": 600 },
+                { "inicio": "22:00", "fin": "24:00", "segundos": 1200 }
+            ],
+            "frecuencias_hora_punta": [
+                { "inicio": "06:00", "fin": "09:30", "segundos": 420 },
+                { "inicio": "17:00", "fin": "21:00", "segundos": 420 }
+            ]
         }
     ],
 
@@ -85,12 +124,19 @@
         {
             "nombre": "Talleres",
             "lineas": [
-                1
+                1,
+                314
             ],
             "conexion": [
                 {
-                "estacion": "San Bernabé",
-                "tiempo": 2
+                    "estacion": "San Bernabé",
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "San Bernabé",
+                    "tiempo": 4,
+                    "linea": 314
                 }
             ],
             "latitud": 25.75564228186014,
@@ -100,16 +146,29 @@
         {
             "nombre": "San Bernabé",
             "lineas": [
-                1
+                1,
+                314
             ],
             "conexion": [
                 {
                     "estacion": "Talleres",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Talleres",
+                    "tiempo": 4,
+                    "linea": 314
                 },
                 {
                     "estacion": "Unidad Modelo",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Unidad Modelo",
+                    "tiempo": 4,
+                    "linea": 314
                 }
             ],
             "latitud": 25.7487090796683,
@@ -119,16 +178,29 @@
         {
             "nombre": "Unidad Modelo",
             "lineas": [
-                1
+                1,
+                314
             ],
             "conexion": [
                 {
                     "estacion": "San Bernabé",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "San Bernabé",
+                    "tiempo": 4,
+                    "linea": 314
                 },
                 {
                     "estacion": "Aztlán",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Aztlán",
+                    "tiempo": 4,
+                    "linea": 314
                 }
             ],
             "latitud": 25.742039710193254,
@@ -138,16 +210,29 @@
         {
             "nombre": "Aztlán",
             "lineas": [
-                1
+                1,
+                314
             ],
             "conexion": [
                 {
                     "estacion": "Unidad Modelo",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Unidad Modelo",
+                    "tiempo": 4,
+                    "linea": 314
                 },
                 {
                     "estacion": "Penitenciaría",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Penitenciaría",
+                    "tiempo": 4,
+                    "linea": 314
                 }
             ],
             "latitud": 25.732306797806505,
@@ -157,16 +242,29 @@
         {
             "nombre": "Penitenciaría",
             "lineas": [
-                1
+                1,
+                314
             ],
             "conexion": [
                 {
                     "estacion": "Aztlán",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Aztlán",
+                    "tiempo": 4,
+                    "linea": 314
                 },
                 {
                     "estacion": "Alfonso Reyes",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Alfonso Reyes",
+                    "tiempo": 3,
+                    "linea": 314
                 }
             ],
             "latitud": 25.723505115278208,
@@ -176,16 +274,29 @@
         {
             "nombre": "Alfonso Reyes",
             "lineas": [
-                1
+                1,
+                314
             ],
             "conexion": [
                 {
                     "estacion": "Penitenciaría",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Penitenciaría",
+                    "tiempo": 3,
+                    "linea": 314
                 },
                 {
                     "estacion": "Mitras",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Mitras",
+                    "tiempo": 4,
+                    "linea": 314
                 }
             ],
             "latitud": 25.715460219273158,
@@ -196,16 +307,29 @@
             "nombre": "Mitras",
             "lineas": [
                 1,
-                101
+                201,
+                314
             ],
             "conexion": [
                 {
                     "estacion": "Alfonso Reyes",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea" : 1
+                },
+                {
+                    "estacion": "Alfonso Reyes",
+                    "tiempo": 4,
+                    "linea" : 314
                 },
                 {
                     "estacion": "Simón Bolívar",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Simón Bolívar",
+                    "tiempo": 3,
+                    "linea": 314
                 },
                 {
                     "estacion": "Bus Gonzalitos Norte",
@@ -219,16 +343,29 @@
         {
             "nombre": "Simón Bolívar",
             "lineas": [
-                1
+                1,
+                314
             ],
             "conexion": [
                 {
                     "estacion": "Mitras",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Mitras",
+                    "tiempo": 3,
+                    "linea": 314
                 },
                 {
                     "estacion": "Hospital",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Hospital",
+                    "tiempo": 3,
+                    "linea": 314
                 }
             ],
             "latitud": 25.698892746440002,
@@ -238,16 +375,29 @@
         {
             "nombre": "Hospital",
             "lineas": [
-                1
+                1,
+                314
             ],
             "conexion": [
                 {
                     "estacion": "Simón Bolívar",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Simón Bolívar",
+                    "tiempo": 3,
+                    "linea": 314
                 },
                 {
                     "estacion": "Edison",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Edison",
+                    "tiempo": 4,
+                    "linea": 314
                 }
             ],
             "latitud": 25.692068886034484,
@@ -257,16 +407,29 @@
         {
             "nombre": "Edison",
             "lineas": [
-                1
+                1,
+                314
             ],
             "conexion": [
                 {
                     "estacion": "Hospital",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Hospital",
+                    "tiempo": 4,
+                    "linea": 314
                 },
                 {
                     "estacion": "Central",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Central",
+                    "tiempo": 3,
+                    "linea": 314
                 }
             ],
             "latitud": 25.687015691366902,
@@ -276,16 +439,28 @@
         {
             "nombre": "Central",
             "lineas": [
-                1
+                1, 314, 223
             ],
             "conexion": [
                 {
                     "estacion": "Edison",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Edison",
+                    "tiempo": 3,
+                    "linea": 314
                 },
                 {
                     "estacion": "Cuauhtémoc",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Cuauhtémoc",
+                    "tiempo": 3,
+                    "linea": 223
                 }
             ],
             "latitud": 25.687111359830354,
@@ -296,24 +471,50 @@
             "nombre": "Cuauhtémoc",
             "lineas": [
                 1,
-                2
+                2,
+                223,
+                209
             ],
             "conexion": [
                 {
                     "estacion": "Central",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Central",
+                    "tiempo": 3,
+                    "linea": 223
                 },
                 {
                     "estacion": "General Anaya",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea" : 2
+                },
+                {
+                    "estacion": "General Anaya",
+                    "tiempo": 4,
+                    "linea" : 209
                 },
                 {
                     "estacion": "Del Golfo",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea" : 1
+                },
+                {
+                    "estacion": "Del Golfo",
+                    "tiempo": 4,
+                    "linea" : 223
                 },
                 {
                     "estacion": "Alameda",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 2
+                },
+                {
+                    "estacion": "Alameda",
+                    "tiempo": 4,
+                    "linea": 209
                 }
             ],
             "latitud": 25.68634614700825,
@@ -323,16 +524,29 @@
         {
             "nombre": "Del Golfo",
             "lineas": [
-                1
+                1,
+                223
             ],
             "conexion": [
                 {
                     "estacion": "Cuauhtémoc",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Cuauhtémoc",
+                    "tiempo": 4,
+                    "linea": 223
                 },
                 {
                     "estacion": "Félix U. Gómez",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Félix U. Gómez",
+                    "tiempo": 4,
+                    "linea": 223
                 }
             ],
             "latitud": 25.685183593299975,
@@ -343,16 +557,29 @@
             "nombre": "Félix U. Gómez",
             "lineas": [
                 1,
-                3
+                3,
+                223
             ],
             "conexion": [
                 {
                     "estacion": "Del Golfo",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Del Golfo",
+                    "tiempo": 4,
+                    "linea": 223
                 },
                 {
                     "estacion": "Parque Fundidora",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Parque Fundidora",
+                    "tiempo": 3,
+                    "linea": 223
                 },
                 {
                     "estacion": "Metalúrgicos",
@@ -371,12 +598,19 @@
             "nombre": "Parque Fundidora",
             "lineas": [
                 1,
-                102
+                108,
+                223
             ],
             "conexion": [
                 {
                     "estacion": "Félix U. Gómez",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Félix U. Gómez",
+                    "tiempo": 3,
+                    "linea": 223
                 },
                 {
                     "estacion": "Y Griega",
@@ -386,7 +620,12 @@
                 {
                     "estacion": "Y Griega",
                     "tiempo": 3,
-                    "linea" : 102
+                    "linea" : 108
+                },
+                {
+                    "estacion": "Y Griega",
+                    "tiempo": 4,
+                    "linea" : 223
                 }
             ],
             "latitud": 25.683853650570857,
@@ -397,7 +636,8 @@
             "nombre": "Y Griega",
             "lineas": [
                 1,
-                102
+                108,
+                223
             ],
             "conexion": [
                 {
@@ -408,11 +648,22 @@
                 {
                     "estacion": "Parque Fundidora",
                     "tiempo": 3,
-                    "linea" : 102
+                    "linea" : 108
+                },
+                {
+                    "estacion": "Parque Fundidora",
+                    "tiempo": 4,
+                    "linea" : 223
                 },
                 {
                     "estacion": "Eloy Cavazos",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Eloy Cavazos",
+                    "tiempo": 4,
+                    "linea": 223
                 },
                 {
                     "estacion": "Colonia Obrera",
@@ -423,19 +674,32 @@
             "longitud": -100.27946314874269,
             "nivel_de_accesibilidad": 2
         },
-        {
+{
             "nombre": "Eloy Cavazos",
             "lineas": [
-                1
+                1,
+                223
             ],
             "conexion": [
                 {
                     "estacion": "Y Griega",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Y Griega",
+                    "tiempo": 4,
+                    "linea": 223
                 },
                 {
                     "estacion": "Lerdo de Tejeda",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Lerdo de Tejeda",
+                    "tiempo": 4,
+                    "linea": 223
                 }
             ],
             "latitud": 25.680243475003603,
@@ -445,16 +709,29 @@
         {
             "nombre": "Lerdo de Tejeda",
             "lineas": [
-                1
+                1,
+                223
             ],
             "conexion": [
                 {
                     "estacion": "Eloy Cavazos",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Eloy Cavazos",
+                    "tiempo": 4,
+                    "linea": 223
                 },
                 {
                     "estacion": "Exposición",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Exposición",
+                    "tiempo": 3,
+                    "linea": 223
                 }
             ],
             "latitud": 25.680002075336592,
@@ -464,12 +741,19 @@
         {
             "nombre": "Exposición",
             "lineas": [
-                1
+                1,
+                223
             ],
             "conexion": [
                 {
                     "estacion": "Lerdo de Tejeda",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 1
+                },
+                {
+                    "estacion": "Lerdo de Tejeda",
+                    "tiempo": 3,
+                    "linea": 223
                 }
             ],
             "latitud": 25.6796893141086,
@@ -567,10 +851,11 @@
             "longitud": -100.3081924288356,
             "nivel_de_accesibilidad": 2
         },
-        {
+{
             "nombre": "Niños Héroes",
             "lineas": [
-                2
+                2,
+                209
             ],
             "conexion": [
                 {
@@ -579,7 +864,13 @@
                 },
                 {
                     "estacion": "Regina",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 2
+                },
+                {
+                    "estacion": "Regina",
+                    "tiempo": 4,
+                    "linea": 209
                 }
             ],
             "latitud": 25.71699762460752,
@@ -589,16 +880,29 @@
         {
             "nombre": "Regina",
             "lineas": [
-                2
+                2,
+                209
             ],
             "conexion": [
                 {
                     "estacion": "Niños Héroes",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 2
+                },
+                {
+                    "estacion": "Niños Héroes",
+                    "tiempo": 4,
+                    "linea": 209
                 },
                 {
                     "estacion": "General Anaya",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 2
+                },
+                {
+                    "estacion": "General Anaya",
+                    "tiempo": 4,
+                    "linea": 209
                 }
             ],
             "latitud": 25.707912007588618,
@@ -609,16 +913,29 @@
             "nombre": "General Anaya",
             "lineas": [
                 2, 
-                101
+                201,
+                209
             ],
             "conexion": [
                 {
                     "estacion": "Regina",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea" : 2
+                },
+                {
+                    "estacion": "Regina",
+                    "tiempo": 4,
+                    "linea" : 209
                 },
                 {
                     "estacion": "Cuauhtémoc",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 2
+                },
+                {
+                    "estacion": "Cuauhtémoc",
+                    "tiempo": 4,
+                    "linea" : 209
                 },
                 {
                     "estacion": "Bus Rodrigo Gómez",
@@ -633,16 +950,29 @@
             "nombre": "Alameda",
             "lineas": [
                 2,
-                103
+                218,
+                209
             ],
             "conexion": [
                 {
                     "estacion": "Cuauhtémoc",
-                    "tiempo": 2
+                    "tiempo": 2,
+                    "linea": 2
+                },
+                {
+                    "estacion": "Cuauhtémoc",
+                    "tiempo": 4,
+                    "linea": 209
                 },
                 {
                     "estacion": "Fundadores",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 2
+                },
+                {
+                    "estacion": "Fundadores",
+                    "tiempo": 3,
+                    "linea": 209
                 },
                 {
                     "estacion": "Bus Constitución",
@@ -656,16 +986,29 @@
         {
             "nombre": "Fundadores",
             "lineas": [
-                2
+                2,
+                209
             ],
             "conexion": [
                 {
                     "estacion": "Alameda",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 2
+                },
+                {
+                    "estacion": "Alameda",
+                    "tiempo": 3,
+                    "linea": 209
                 },
                 {
                     "estacion": "Padre Mier",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 2
+                },
+                {
+                    "estacion": "Padre Mier",
+                    "tiempo": 3,
+                    "linea": 209
                 }
             ],
             "latitud": 25.672308148784897,
@@ -675,12 +1018,19 @@
         {
             "nombre": "Padre Mier",
             "lineas": [
-                2
+                2,
+                209
             ],
             "conexion": [
                 {
                     "estacion": "Fundadores",
-                    "tiempo": 1
+                    "tiempo": 1,
+                    "linea": 2
+                },
+                {
+                    "estacion": "Fundadores",
+                    "tiempo": 3,
+                    "linea": 209
                 },
                 {
                     "estacion": "General I. Zaragoza",
@@ -806,7 +1156,7 @@
             "nombre": "Colonia Obrera",
             "lineas": [
                 3,
-                102
+                108
             ],
             "conexion": [
                 {
@@ -830,7 +1180,7 @@
             "nombre": "Santa Lucía",
             "lineas": [
                 3,
-                103
+                218
             ],
             "conexion": [
                 {
@@ -852,7 +1202,7 @@
         },
         {
             "nombre": "Bus Gonzalitos Norte",
-            "lineas": [101],
+            "lineas": [201],
             "conexion": [
                 {
                     "estacion": "Mitras",
@@ -869,7 +1219,7 @@
         },
         {
             "nombre": "Bus Rodrigo Gómez",
-            "lineas": [101],
+            "lineas": [201],
             "conexion": [
                 {
                     "estacion": "Bus Gonzalitos Norte",
@@ -886,7 +1236,7 @@
         },
         {
             "nombre": "Bus Constitución",
-            "lineas": [103],
+            "lineas": [218],
             "conexion": [
                 {
                     "estacion": "Alameda",

@@ -63,8 +63,10 @@ def html_icono_estacion(nombre: str) -> str:
     else:
         # estación de transbordo: un poco más grande y el borde mitad de un color, mitad del otro
         clase, tam = "icono-estacion transbordo", 28
+        paso = 100 / len(colores)
+        sectores = ", ".join(f"{c} {i * paso:.1f}% {(i + 1) * paso:.1f}%" for i, c in enumerate(colores))
         estilo = (f"border-color: transparent; background: linear-gradient(white, white) padding-box, "
-                  f"linear-gradient(90deg, {colores[0]} 50%, {colores[1]} 50%) border-box;")
+                  f"conic-gradient({sectores}) border-box;")
     html = f'<div class="{clase}" style="{estilo}"><i class="material-icons">subway</i></div>'
     # className vacío para quitar el cuadrado blanco que Leaflet pone por defecto; los anchor centran el icono en la estación
     return (f"L.divIcon({{className: '', html: {json.dumps(html)}, iconSize: [{tam}, {tam}], "

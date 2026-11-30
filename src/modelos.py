@@ -49,9 +49,9 @@ def minutos_a_hora(minutos: float) -> str:
     minutos = int(round(minutos)) % (24 * 60)
     return f"{minutos // 60:02d}:{minutos % 60:02d}"
 
-def tiempo_minimo(distancia_media: float) -> float:
+def tiempo_minimo(distancia: float) -> float:
     # distancia_media viene en km (de distancia_km) y la velocidad en km/h -> pasamos a metros y m/s para que salgan segundos
-    return distancia_media * 1000 / (VELOCIDAD_MAXIMA_KMH/3.6)
+    return distancia * 1000 / (VELOCIDAD_MAXIMA_KMH/3.6)
 
 def time_a_segundos(hora: time):
     return hora.hour * 3600 + hora.minute * 60 + hora.second
