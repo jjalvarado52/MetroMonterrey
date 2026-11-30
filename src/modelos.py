@@ -156,10 +156,12 @@ class RedMetro:
         self.estaciones_por_nombre: dict[str, list[Estacion]] = defaultdict(list)
         self.desde_json(ruta_archivo)
 
+    # Se introducen los datos de datos.json
     def desde_json(self, ruta_archivo):
         with open(ruta_archivo, encoding="utf-8") as f:
             datos = json.load(f)
 
+        # Datos de las líneas
         for linea in datos['lineas']:
             frecuencias = []
             for t in linea["frecuencias"]:
@@ -170,9 +172,11 @@ class RedMetro:
             self.agregar_linea(Linea(linea["numero"], linea['color'], linea.get("tipo", "metro"), frecuencias, frecuencias_punta))
             # Para cada franja del JSON queremos crear un tramo horario, el resultado es una lista con la franja        
 
+        # Datos de las estaciones
         # Un nodo por cada (estación, línea)
         id = 0
         for datos_estacion in datos['estaciones']:
+            # Hay un nodo por cada línea a la que pertenece la estación
             for linea in datos_estacion['lineas']:
                 self.agregar_estacion(Estacion(id, datos_estacion['nombre'], datos_estacion['latitud'],
                                                datos_estacion['longitud'], linea,
@@ -181,8 +185,8 @@ class RedMetro:
 
         # Conexiones: tramos de tren dentro de la misma línea y transbordos dentro de la misma estación
         for datos_estacion in datos['estaciones']:
-            for linea in datos_estacion['lineas']:
-                origen = self.buscar_estacion(datos_estacion['nombre'], linea)
+            for linea in datos_estacion['lineas']: # Por cada línea que tiene la estación
+                origen = self.buscar_estacion(datos_estacion['nombre'], linea) # origen tiene el nodo de la estación
                 if origen is None: raise ValueError(F"Se intentó agregar una conexión a la estación {datos_estacion['nombre']} que no existe en la carga del json")
                 for vecina_tiempo in datos_estacion['conexion']:
                     # Si la conexión especifica línea, la ignoramos para las demás líneas
@@ -191,6 +195,7 @@ class RedMetro:
                     vecina = self.buscar_estacion(vecina_tiempo['estacion'], linea)
                     if vecina:
                         origen.agregar_conexion(vecina, vecina_tiempo['tiempo']*60, False)
+                # Transbordos:
                 for otra_linea in datos_estacion['lineas']:
                     if otra_linea != linea:
                         otra = self.buscar_estacion(datos_estacion['nombre'], otra_linea)
