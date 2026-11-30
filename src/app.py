@@ -85,6 +85,7 @@ def html_popup(nombre: str, momento: datetime) -> str:
         filas += (f'<div style="margin-top:4px; display:flex; justify-content:space-between; gap:12px">'
                   f'<span><span style="background:{redmetro.lineas[id_linea].color};color:white;border-radius:4px;'
                   f'padding:0 5px;font-weight:bold">L{id_linea}</span> → {hacia}</span><span>{texto}</span></div>')
+    #TODO: mejorar la estética de los botones
     filas += f"<div><button style = \"  \" onclick=\"emitEvent('elegir_origen', '{nombre}')\">Elegir origen</button></div>"
     filas += f"<div><button onclick=\"emitEvent('elegir_destino', '{nombre}')\">Elegir destino</button></div>"
     return (f'<div style="font-size:14px"><b>{nombre}</b>{filas}'
