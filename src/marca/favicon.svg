@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- RutaMTY · icono. Tres líneas de metro (L1, L2, L3) que llegan a una estación:
+       un nodo del grafo, que es justo donde trabaja el A*. -->
+  <rect width="512" height="512" rx="116" fill="#0F2A4A"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="46">
+    <path d="M 70 340 H 150 L 236 254" stroke="#F2C200"/>   <!-- L1 amarilla -->
+    <path d="M 256 66 V 236" stroke="#2E9E44"/>              <!-- L2 verde -->
+    <path d="M 442 442 L 276 276" stroke="#D62828"/>         <!-- L3 roja -->
+  </g>
+  <circle cx="256" cy="256" r="74" fill="#FFFFFF"/>         <!-- la estación -->
+  <circle cx="256" cy="256" r="32" fill="#1A73E8"/>         <!-- tu ruta -->
+</svg>
