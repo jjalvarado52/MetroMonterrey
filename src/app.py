@@ -34,7 +34,19 @@ CSS_ICONOS = """
     width: 100%; height: 100%; box-sizing: border-box; border-radius: 6px; border: 2px solid white;
     display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,.6);
 }
+.boton_del_popup_elegir_estacion{
+    width:100%; margin-top:6px; padding:7px 10px; border:1px solid #d1d5db; 
+            border-radius:6px; background:white; color:#374151; cursor:pointer; font-weight:600; 
+}
+.boton_del_popup_elegir_estacion:active { 
+     background-color: gray;
+}
 .icono-tren i { font-size: 14px; color: white; }
+.icono-bus {
+    width: 100%; height: 100%; box-sizing: border-box; border-radius: 10px; border: 2px solid lightblue;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,.6);
+}
+.icono-bus i { font-size: 14px; color: lightgray; }
 """
 
 
@@ -54,7 +66,6 @@ def segundos_del_dia(momento: datetime) -> int:
     return momento.hour * 3600 + momento.minute * 60 + momento.second
 
 
-#TODO: distinguir entre iconos de tren y de bus. Crear icono de bus
 def html_icono_estacion(nombre: str) -> str:
     colores = [redmetro.lineas[l].color for l in redmetro.lineas_de(nombre)]
     if len(colores) == 1:
@@ -85,12 +96,16 @@ def html_popup(nombre: str, momento: datetime) -> str:
         filas += (f'<div style="margin-top:4px; display:flex; justify-content:space-between; gap:12px">'
                   f'<span><span style="background:{redmetro.lineas[id_linea].color};color:white;border-radius:4px;'
                   f'padding:0 5px;font-weight:bold">L{id_linea}</span> → {hacia}</span><span>{texto}</span></div>')
-    #TODO: mejorar la estética de los botones
-    filas += f"<div><button style = \"  \" onclick=\"emitEvent('elegir_origen', '{nombre}')\">Elegir origen</button></div>"
-    filas += f"<div><button onclick=\"emitEvent('elegir_destino', '{nombre}')\">Elegir destino</button></div>"
+    filas += f"<div><button class='boton_del_popup_elegir_estacion' onclick=\"emitEvent('elegir_origen', '{nombre}')\">Elegir origen</button></div>"
+    filas += f"<div><button class='boton_del_popup_elegir_estacion' onclick=\"emitEvent('elegir_destino', '{nombre}')\">Elegir destino</button></div>"
     return (f'<div style="font-size:14px"><b>{nombre}</b>{filas}'   #me parece que aquí va un json.dumps, pero me daba error el dumps y asi, no
             f'<div style="color:gray;font-size:11px;margin-top:6px">Aprox. · son las {momento:%H:%M}</div></div>')
 
+
+
+def html_icono_bus(color: str) -> str:
+    html = f'<div class="icono-bus" style="background:{color}"><i class="material-icons">directions_bus</i></div>'
+    return f"L.divIcon({{className: '', html: {json.dumps(html)}, iconSize: [22, 22], iconAnchor: [11, 11]}})"
 
 def html_icono_tren(id_linea: int) -> str:
     html = f'<div class="icono-tren" style="background:{redmetro.lineas[id_linea].color}"><i class="material-icons">train</i></div>'
@@ -105,10 +120,10 @@ def dibujar_red(mapa) -> dict:
                 if(e.id_linea > 3):
                     mapa.generic_layer(name="polyline", args=[
                                             [(e.latitud, e.longitud), (c.estacion_destino.latitud, c.estacion_destino.longitud)],
-                                            {"color": "white", "weight": 7, "opacity": 0.9}])
+                                            {"color": "white", "weight": 5, "opacity": 0.9}])
                     mapa.generic_layer(name="polyline", args=[
                         [(e.latitud, e.longitud), (c.estacion_destino.latitud, c.estacion_destino.longitud)],
-                        {"color": redmetro.lineas[e.id_linea].color, "weight": 5, "dashArray": "1%, 1%"}])
+                        {"color": redmetro.lineas[e.id_linea].color, "weight": 3, "dashArray": "1%, 1%"}])
                 else:
                     mapa.generic_layer(name="polyline", args=[
                         [(e.latitud, e.longitud), (c.estacion_destino.latitud, c.estacion_destino.longitud)],
@@ -118,14 +133,18 @@ def dibujar_red(mapa) -> dict:
     # un marcador por estación (no por nodo), así las de transbordo no salen dos veces
     marcadores = {}
     for nombre, nodos in redmetro.estaciones_por_nombre.items():
-        marcadores[nombre] = mapa.marker(latlng=(nodos[0].latitud, nodos[0].longitud))
+        marcadores[nombre] = {'marker' : mapa.marker(latlng=(nodos[0].latitud, nodos[0].longitud)), 'tipo' : "estacion" if nodos[0].id_linea <= 3 else "bus"}
     return marcadores
 
 
 def configurar_marcadores(marcadores: dict):
     # Esto solo se puede hacer cuando el mapa ya está cargado en el navegador (si no, NiceGUI ignora las llamadas).
-    for nombre, marcador in marcadores.items():
-        marcador.run_method(":setIcon", html_icono_estacion(nombre))
+    for nombre, dict_marcador in marcadores.items():
+        marcador = dict_marcador['marker']
+        if redmetro.estaciones_por_nombre[nombre][0].id_linea > 3:
+            marcador.run_method(":setIcon", html_icono_bus(redmetro.lineas[redmetro.estaciones_por_nombre[nombre][0].id_linea].color))
+        else:
+            marcador.run_method(":setIcon", html_icono_estacion(nombre))
         marcador.run_method("bindTooltip", nombre, {"direction": "top"})  # hover -> nombre
         marcador.run_method("bindPopup", f"<b>{nombre}</b>", {"minWidth": 310})  # el contenido de verdad se pone al hacer clic
         marcador.run_method(":on", "'click'",
@@ -177,7 +196,7 @@ async def pagina_principal():
     def estacion_pulsada(e):
         nombre = e.args
         if nombre in marcadores:
-            marcadores[nombre].run_method("setPopupContent", html_popup(nombre, ahora(hora_mty.value)))
+            marcadores[nombre]['marker'].run_method("setPopupContent", html_popup(nombre, ahora(hora_mty.value)))
 
     #respondemos a los eventos custom que lanzamos al pulsar en las estaciones y botones 
     ui.on("estacion_click", estacion_pulsada)
@@ -263,7 +282,7 @@ async def pagina_principal():
                 else:
                     # el tren va por debajo de las estaciones: si no, cuando pasa por una tapa el icono y no se puede pinchar
                     m = mapa.marker(latlng=(tren.latitud, tren.longitud), options={"zIndexOffset": -1000})
-                    m.run_method(":setIcon", html_icono_tren(tren.id_linea))
+                    m.run_method(":setIcon", html_icono_tren(tren.id_linea) if tren.id_linea <= 3 else html_icono_bus(redmetro.lineas[tren.id_linea].color))
                     m.run_method("bindTooltip", f"Línea {tren.id_linea} hacia {tren.hacia}", {"direction": "top"})
                     trenes_en_mapa[tren.id_tren] = m
         # los que ya han llegado a la cabecera (o si se ha apagado el switch) se quitan
