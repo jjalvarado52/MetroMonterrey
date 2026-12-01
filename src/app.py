@@ -38,7 +38,7 @@ CSS_ICONOS = """
 """
 
 
-def ahora(hora_monterrey: bool = True) -> datetime:
+def ahora(hora_monterrey: bool | None = True) -> datetime:
     # la app es para gente de Monterrey, así que por defecto usamos su hora. Se puede cambiar a la del
     # ordenador porque desde España por la mañana allí es de madrugada y el metro está cerrado (útil en la presentación).
     # En Windows hace falta 'pip install tzdata' para la zona de Monterrey; si no está, tiramos de la hora local
@@ -163,7 +163,7 @@ async def pagina_principal():
     ui.add_css(CSS_ITINERARIO)
     with ui.header().classes("items-center"):
         ui.label("Metrorrey · Planificador de rutas").classes("text-xl font-bold")
-        ui.label("Planifica tu viaje en el metro de Monterrey").classes("text-sm text-gray-500")
+        ui.label("Planifica tu viaje en metro y bus por Monterrey").classes("text-sm text-gray-500")
 
     nombres = redmetro.nombres_estaciones()
     estado = {"capas_ruta": []} #por qué es un diccionario y no una lista directamente???
@@ -180,7 +180,7 @@ async def pagina_principal():
             escaleras_mecanicas = ui.checkbox("Solo estaciones con escaleras mecánicas")
             #escaleras_mecanicas.bind_value_from(target_object=ascensor, target_name="value") de momento la quito
             hora = ui.input("Hora de salida (HH:MM)", value="08:00")
-            ver_trenes = ui.switch("Ver trenes en el mapa", value=True)
+            ver_trenes = ui.switch("Ver vehículos en el mapa", value=True)
             hora_mty = ui.switch("Usar hora de Monterrey", value=True)
             ui.button("Calcular ruta", on_click=lambda: calcular()).classes("w-full")
             resultado = ui.column().classes("w-full")
@@ -228,7 +228,7 @@ async def pagina_principal():
         except ValueError as error:
             ui.notify(str(error), type="warning"); return
         if not modelos.en_servicio(minutos):
-            ui.notify("El metro no tiene servicio a esa hora (05:00 - 24:00)", type="warning"); return
+            ui.notify("No hay servicio a esa hora (05:00 - 24:00)", type="warning"); return
 
         #establecemos el nivel de accesibilidad
         # NOTA: nivel 0 es accesibilidad nula, nivel 1 es escaleras mecánicas y nivel 2 es ascensor (+ escaleras)
@@ -254,7 +254,7 @@ async def pagina_principal():
         if not res.estaciones or res.tiempo_total_seg < 0:
             ui.notify("No existe ruta con esas condiciones", type="negative"); return
         if minutos + res.tiempo_total_min > modelos.CIERRE_MIN:
-            ui.notify("Ojo: llegarías después del cierre del metro (24:00)", type="warning")
+            ui.notify("Ojo: llegarías después del cierre del servicio (24:00)", type="warning")
 
         #pintamos la ruta sobre el mapa
         puntos = [(e.latitud, e.longitud) for e in res.estaciones]
