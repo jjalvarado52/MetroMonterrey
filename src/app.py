@@ -258,13 +258,13 @@ async def pagina_principal():
         if nombre in marcadores:
             marcadores[nombre].run_method("setPopupContent", html_popup(nombre, ahora()))
 
-    #respondemos a los eventos custom que lanzamos al pulsar en las estaciones y botones 
-    ui.on("estacion_click", estacion_pulsada)
     def elegir_desde_mapa(campo, nombre: str):
         # pone la estación en el desplegable (origen o destino) y cierra su ventanita para despejar el mapa
         campo.set_value(nombre)
         marcadores[nombre].run_method("closePopup")
 
+    #respondemos a los eventos custom que lanzamos al pulsar en las estaciones y botones 
+    ui.on("estacion_click", estacion_pulsada)
     ui.on("elegir_origen", lambda e: elegir_desde_mapa(origen, e.args))
     ui.on("elegir_destino", lambda e: elegir_desde_mapa(destino, e.args))
 
