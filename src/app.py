@@ -2,7 +2,6 @@ import json
 from datetime import datetime
 from html import escape
 from pathlib import Path
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from nicegui import app, ui
 
@@ -77,15 +76,8 @@ CSS_ICONOS = """
 """
 
 
-def ahora(hora_monterrey: bool = True) -> datetime:
-    # la app es para gente de Monterrey, así que por defecto usamos su hora. Se puede cambiar a la del
-    # ordenador porque desde España por la mañana allí es de madrugada y el metro está cerrado (útil en la presentación).
-    # En Windows hace falta 'pip install tzdata' para la zona de Monterrey; si no está, tiramos de la hora local
-    if hora_monterrey:
-        try:
-            return datetime.now(ZoneInfo("America/Monterrey"))
-        except ZoneInfoNotFoundError:
-            pass
+def ahora() -> datetime:
+    # hora actual del ordenador
     return datetime.now()
 
 
@@ -240,7 +232,6 @@ async def pagina_principal():
                 .bind_visibility_from(capas, "value", lambda v: v in ("metro", "todo"))
             ver_buses = ui.checkbox("Buses en movimiento", value=True) \
                 .bind_visibility_from(capas, "value", lambda v: v in ("bus", "todo"))
-            hora_mty = ui.switch("Usar hora de Monterrey", value=True)
             ui.button("Calcular ruta", icon="directions", on_click=lambda: calcular()).classes("w-full").props("unelevated rounded")
             resultado = ui.column().classes("w-full")
 
@@ -260,7 +251,7 @@ async def pagina_principal():
     def estacion_pulsada(e):
         nombre = e.args
         if nombre in marcadores:
-            marcadores[nombre].run_method("setPopupContent", html_popup(nombre, ahora(hora_mty.value)))
+            marcadores[nombre].run_method("setPopupContent", html_popup(nombre, ahora()))
 
     #respondemos a los eventos custom que lanzamos al pulsar en las estaciones y botones 
     ui.on("estacion_click", estacion_pulsada)
@@ -345,7 +336,7 @@ async def pagina_principal():
             if redmetro.lineas[tren.id_linea].es_bus:
                 return capas.value in ("bus", "todo") and ver_buses.value
             return capas.value in ("metro", "todo") and ver_trenes.value
-        en_marcha = [t for t in simulacion.trenes_en_marcha(segundos_del_dia(ahora(hora_mty.value))) if se_ve(t)]
+        en_marcha = [t for t in simulacion.trenes_en_marcha(segundos_del_dia(ahora())) if se_ve(t)]
         siguen = set()
         with mapa:  # hace falta para poder crear capas desde un timer
             for tren in en_marcha:
@@ -369,7 +360,6 @@ async def pagina_principal():
     configurar_marcadores(marcadores)
     actualizar_trenes()
     ui.timer(1.0, actualizar_trenes)  # cada segundo recolocamos los trenes
-    hora_mty.on_value_change(lambda: actualizar_trenes())
 
     def cambiar_capas():
         # pone al mapa la clase que oculta lo que no se quiere ver (ver CSS_MARCA) y recoloca los vehículos
