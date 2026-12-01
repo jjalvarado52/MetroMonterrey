@@ -77,22 +77,6 @@ def direccion(simulacion: SimulacionTrenes, id_linea: int, desde: str, hasta: st
                 return rec.hacia
     return "?"
 
-""" Cubierta por espera_tramo a partir de ahora
-def espera_primer_tren(res: Ruta, tramos: list[Tramo], simulacion: SimulacionTrenes) -> float:
-    Segundos que hay que esperar en el origen hasta que pasa el tren que tenemos que coger.
-
-    El A* usa una espera media (la mitad de la frecuencia) porque no sabe cuándo pasa cada tren.
-    Aquí miramos en la simulación el próximo tren de verdad: el de la línea y la dirección del
-    primer tramo, a la hora de salida. Es el mismo tren que se ve moverse en el mapa.
-    primero = tramos[0]
-    segundos_salida = res.hora_salida_min * 60
-    for id_linea, hacia, espera in simulacion.proximos_trenes(primero.estaciones[0].nombre, segundos_salida):
-        if id_linea == primero.id_linea and hacia == primero.hacia and espera is not None:
-            return espera
-    # si la simulación no tiene ningún tren (p. ej. ya no pasan más hoy), nos quedamos con la espera media del A*
-    return primero.tiempos[0]
-"""
-
 def espera_tramo(tramo: Tramo) -> float: # Devuelve la espera en segundos
     if len(tramo.estaciones) < 2: return 0.0
     salto = RedMetro.tiempo_tramo(tramo.estaciones[0], tramo.estaciones[1])
@@ -162,15 +146,11 @@ def html_itinerario(res: Ruta, tramos: list[Tramo], colores: dict[int, str]) -> 
             fila("", hora(t), media("entera", color) + f'<span class="puntito" style="border-color:{color}"></span>',
                  f'<span style="font-size:13px">{escape(e.nombre)}</span>')
             for e, t in zip(tramo.estaciones[1:-1], tramo.tiempos[1:-1]))
-        if i == 0:
-            # en el origen sabemos cuándo pasa el tren (simulación), así que damos la hora exacta
-            if espera_inicial < 60:
-                texto_espera = f"Tu tren está llegando ({hora(salida_vehiculo)})"
-            else:
-                texto_espera = f"Tu tren pasa a las <b>{hora(salida_vehiculo)}</b> · {espera/60:.0f} min de espera"
+        vehiculo = "bus" if tramo.id_linea >= 100 else "tren"
+        if espera < 60:
+            texto_espera = f"Tu {vehiculo} está llegando ({hora(salida_vehiculo)})"
         else:
-            # en los transbordos seguimos con la espera media que usa el A*
-            texto_espera = f"Espera aprox. {espera / 60:.0f} min"
+            texto_espera = f"Tu {vehiculo} pasa a las <b>{hora(salida_vehiculo)}</b> · {espera/60:.0f} min de espera"
         cabecera = fila("", "", media("entera", color),
                         f'<div>{badge(tramo.id_linea)} Dirección <b>{escape(tramo.hacia)}</b></div>'
                         f'<div class="sub">{texto_espera}</div>'

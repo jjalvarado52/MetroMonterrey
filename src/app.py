@@ -56,7 +56,10 @@ def segundos_del_dia(momento: datetime) -> int:
 
 #TODO: distinguir entre iconos de tren y de bus. Crear icono de bus
 def html_icono_estacion(nombre: str) -> str:
-    colores = [redmetro.lineas[l].color for l in redmetro.lineas_de(nombre)]
+    lineas = redmetro.lineas_de(nombre)
+    colores = [redmetro.lineas[l].color for l in lineas]
+    solo_bus = all(redmetro.lineas[l].es_bus for l in lineas)
+    icono = "directions_bus" if solo_bus else "subway"
     if len(colores) == 1:
         clase, tam = "icono-estacion", 22
         estilo = f"border-color: {colores[0]};"
@@ -67,42 +70,63 @@ def html_icono_estacion(nombre: str) -> str:
         sectores = ", ".join(f"{c} {i * paso:.1f}% {(i + 1) * paso:.1f}%" for i, c in enumerate(colores))
         estilo = (f"border-color: transparent; background: linear-gradient(white, white) padding-box, "
                   f"conic-gradient({sectores}) border-box;")
-    html = f'<div class="{clase}" style="{estilo}"><i class="material-icons">subway</i></div>'
+    html = f'<div class="{clase}" style="{estilo}"><i class="material-icons">{icono}</i></div>'
     # className vacío para quitar el cuadrado blanco que Leaflet pone por defecto; los anchor centran el icono en la estación
     return (f"L.divIcon({{className: '', html: {json.dumps(html)}, iconSize: [{tam}, {tam}], "
             f"iconAnchor: [{tam // 2}, {tam // 2}], popupAnchor: [0, -{tam // 2}], tooltipAnchor: [0, -{tam // 2}]}})")
 
+TEXTO_ACCESIBILIDAD = {
+    2: "Ascensor y escaleras mecánicas",
+    1: "Escaleras mecánicas (sin ascensor)",
+    0: "Solo escaleras fijas",
+}
+
+def info_accesibilidad(nombre: str) -> str:
+    nodos = redmetro.estaciones_por_nombre.get(nombre, [])
+    metro = [e for e in nodos if not redmetro.lineas[e.id_linea].es_bus]
+    tiene_bus = any(redmetro.lineas[e.id_linea].es_bus for e in nodos)
+    if not metro:
+        return "Parada de bus a nivel de calle (accesible)"
+    nivel = metro[0].nivel_accesibilidad
+    texto = f"Metro: {TEXTO_ACCESIBILIDAD[nivel]}"
+    if tiene_bus and nivel < 2:
+        texto += " · Bus accesible a nivel de calle"
+    return texto
 
 def html_popup(nombre: str, momento: datetime) -> str:
     segundos = segundos_del_dia(momento)
     filas = ""
     for id_linea, hacia, espera in simulacion.proximos_trenes(nombre, segundos):
         if espera is None:
-            texto = "sin más trenes hoy" if segundos >= modelos.APERTURA_MIN * 60 else "abre a las 05:00"
+            texto = "sin más salidas hoy" if segundos >= modelos.APERTURA_MIN * 60 else "abre a las 05:00"
         else:
             minutos = int(espera // 60)
             texto = "<b>llegando</b>" if minutos == 0 else f"<b>{minutos} min</b>"
+        prefijo = "B" if redmetro.lineas[id_linea].es_bus else "L"
         filas += (f'<div style="margin-top:4px; display:flex; justify-content:space-between; gap:12px">'
                   f'<span><span style="background:{redmetro.lineas[id_linea].color};color:white;border-radius:4px;'
-                  f'padding:0 5px;font-weight:bold">L{id_linea}</span> → {hacia}</span><span>{texto}</span></div>')
-    #TODO: mejorar la estética de los botones
-    filas += f"<div><button style = \"  \" onclick=\"emitEvent('elegir_origen', '{nombre}')\">Elegir origen</button></div>"
-    filas += f"<div><button onclick=\"emitEvent('elegir_destino', '{nombre}')\">Elegir destino</button></div>"
-    return (f'<div style="font-size:14px"><b>{nombre}</b>{filas}'   #me parece que aquí va un json.dumps, pero me daba error el dumps y asi, no
+                  f'padding:0 5px;font-weight:bold">{prefijo}{id_linea}</span> → {hacia}</span><span>{texto}</span></div>')
+    acc = info_accesibilidad(nombre)
+    filas += f'<div style="margin-top:8px; display:flex; gap:6px">'
+    # TODO: mejorar estética de los botones
+    filas += f'<button onclick="emitEvent(\'elegir_origen\', \'{nombre}\')">Elegir origen</button>'
+    filas += f'<button onclick="emitEvent(\'elegir_destino\', \'{nombre}\')">Elegir destino</button></div>'
+    return (f'<div style="font-size:14px"><b>{nombre}</b>'
+            f'<div style="color:#555;font-size:12px;margin:2px 0 6px">{acc}</div>{filas}'
             f'<div style="color:gray;font-size:11px;margin-top:6px">Aprox. · son las {momento:%H:%M}</div></div>')
 
 
 def html_icono_tren(id_linea: int) -> str:
-    html = f'<div class="icono-tren" style="background:{redmetro.lineas[id_linea].color}"><i class="material-icons">train</i></div>'
+    icono = "directions_bus" if redmetro.lineas[id_linea].es_bus else "train"
+    html = f'<div class="icono-tren" style="background:{redmetro.lineas[id_linea].color}"><i class="material-icons">{icono}</i></div>'
     return f"L.divIcon({{className: '', html: {json.dumps(html)}, iconSize: [22, 22], iconAnchor: [11, 11]}})"
-
 
 def dibujar_red(mapa) -> dict:
     ya_conexiones = set()  # para no dibujar dos veces el mismo tramo (A->B y B->A)
     for e in redmetro.estaciones.values():
         for c in e.conexiones:
             if not c.es_transbordo and (c.estacion_destino.id_nodo, e.id_nodo) not in ya_conexiones:
-                if(e.id_linea > 3):
+                if redmetro.lineas[e.id_linea].es_bus:
                     mapa.generic_layer(name="polyline", args=[
                                             [(e.latitud, e.longitud), (c.estacion_destino.latitud, c.estacion_destino.longitud)],
                                             {"color": "white", "weight": 7, "opacity": 0.9}])
@@ -264,7 +288,8 @@ async def pagina_principal():
                     # el tren va por debajo de las estaciones: si no, cuando pasa por una tapa el icono y no se puede pinchar
                     m = mapa.marker(latlng=(tren.latitud, tren.longitud), options={"zIndexOffset": -1000})
                     m.run_method(":setIcon", html_icono_tren(tren.id_linea))
-                    m.run_method("bindTooltip", f"Línea {tren.id_linea} hacia {tren.hacia}", {"direction": "top"})
+                    tipo = "Bus" if redmetro.lineas[tren.id_linea].es_bus else "Línea"
+                    m.run_method("bindTooltip", f"{tipo} {tren.id_linea} hacia {tren.hacia}", {"direction": "top"})
                     trenes_en_mapa[tren.id_tren] = m
         # los que ya han llegado a la cabecera (o si se ha apagado el switch) se quitan
         for id_tren in list(trenes_en_mapa):

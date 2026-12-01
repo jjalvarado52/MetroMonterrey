@@ -3,19 +3,21 @@ from pathlib import Path
 
 import algoritmo
 from modelos import RedMetro, hora_a_minutos
+from trenes import SimulacionTrenes
 
 red = RedMetro(Path(__file__).parent / "datos.json")
-buscador = algoritmo.Buscador_A_estrella(red)
+simulacion = SimulacionTrenes(red)
+buscador = algoritmo.Buscador_A_estrella(red, simulacion)
 nombres = red.nombres_estaciones()
 
 
 class SinHeuristica(algoritmo.Buscador_A_estrella):
     """Con h(n) = 0 el A* es Dijkstra, que siempre da el óptimo. Sirve de referencia."""
-    def heuristica(self, id_estacion, id_meta):
+    def heuristica(self, id_estacion, ids_destino):
         return 0.0
 
 
-dijkstra = SinHeuristica(red)
+dijkstra = SinHeuristica(red, simulacion)
 
 # 1) Ejemplo concreto
 res = buscador.rutaOptima("Talleres", "Santa Lucía", hora_a_minutos("08:00"), 0)
