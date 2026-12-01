@@ -76,8 +76,10 @@ class Buscador_A_estrella:
                 id_vecino = conexion.estacion_destino.id_nodo
                 vecino : Optional[Estacion] = self.red_metro.obtener_estacion(id_vecino)
                 if vecino is None: raise ValueError(F"el método algoritmo ha intentado explorar la estación {id_vecino} por id que no existe")
-                if id_vecino in cerrada or (conexion.es_transbordo and nivel_accesibilidad > vecino.nivel_accesibilidad):
-                    continue # Saltamos el nodo ya visitado o el trasbordo no accesible
+                if id_vecino in cerrada or (conexion.es_transbordo and (
+                    nivel_accesibilidad > estacion.nivel_accesibilidad or nivel_accesibilidad > vecino.nivel_accesibilidad)):
+                    # Saltamos el nodo ya visitado o el trasbordo no accesible (ya sea pq el anden en el que estamos o al que iríamos no lo sea)
+                    continue
                 # Llamamos a coste conexión con la hora a la que lleguemos a la estación actual, que es la que nos interesa para calcular la espera,
                 # no la hora de salida
                 # Calculamos la g tentativa del vecino actual
@@ -142,21 +144,27 @@ class Buscador_A_estrella:
         # Aqui transformamos los nombres de las estaciones pedidas en nodos, que es con lo que trabaja el grafo
         estacion_origen_ids = self.red_metro.ids_estaciones(nombre_origen)
         estacion_destino_ids = self.red_metro.ids_estaciones(nombre_destino)
-        # next(..., None): si el nombre no existe el set está vacío y devolvemos None en vez de lanzar StopIteration
-        repr_origen : Optional[Estacion]  = self.red_metro.obtener_estacion(next(iter(estacion_origen_ids), None))
-        repr_destino : Optional[Estacion] = self.red_metro.obtener_estacion(next(iter(estacion_destino_ids), None))
         # Si alguna de las estaciones pedidas no existe lanza un error
-        if repr_origen is None:
+        if not estacion_origen_ids:
             raise ValueError(F"No existe la estacion de origen introducida {nombre_origen}")
-        if repr_destino is None:
+        if not estacion_destino_ids:
             raise ValueError(F"No existe la estacion de destino introducida {nombre_destino}")
-        if repr_origen.nivel_accesibilidad < nivel_accesibilidad:
-            raise ValueError(F"La estación de origen {nombre_origen} no cumple con el nivel de accesibilidad requerido")
-        if repr_destino.nivel_accesibilidad < nivel_accesibilidad:
-            raise ValueError(F"La estación de destino {nombre_destino} no cumple con el nivel de accesibilidad requerido")
-        # Nos devuelve la supuesta ruta con coste 0, ya que si lanzamos el algoritmo con ambas estaciones igual
-        # nos dara un valor diferente a cero, porque cuenta la espera inicial
+        # Filtramos los nodos en origen y destino que cumplen con el nivel de accesibilidad
+        estacion_origen_ids = {
+            i for i in estacion_origen_ids
+            if self.red_metro.estaciones[i].nivel_accesibilidad >= nivel_accesibilidad
+        }
+        estacion_destino_ids = {
+            i for i in estacion_destino_ids
+            if self.red_metro.estaciones[i].nivel_accesibilidad >= nivel_accesibilidad
+        }
+        if not estacion_origen_ids:
+            raise ValueError(f"La estación de origen {nombre_origen} no cumple con el nivel de accesibilidad requerido")
+        if not estacion_destino_ids:
+            raise ValueError(f"La estación de destino {nombre_destino} no cumple con el nivel de accesibilidad requerido")
+        # Si son la misma devolvemos la ruta con un único nodo con tiempo 0
         if nombre_origen == nombre_destino:
+            repr_origen = self.red_metro.estaciones[next(iter(estacion_origen_ids))]
             return Ruta([repr_origen], 0.0, hora)
         # Si no existe la ruta, tiempo est -1
         lista_est, transbordos, tiempo_ruta, tiempos, nodos_expandidos = self.algoritmo(estacion_origen_ids, estacion_destino_ids, _a_hora(minutos_a_hora(hora)), nivel_accesibilidad)

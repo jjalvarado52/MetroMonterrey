@@ -178,9 +178,10 @@ class RedMetro:
         for datos_estacion in datos['estaciones']:
             # Hay un nodo por cada línea a la que pertenece la estación
             for linea in datos_estacion['lineas']:
+                # Todas las líneas de Bus tienen nivel 2 de accesibilidad
+                acc = 2 if self.lineas[linea].es_bus else datos_estacion['nivel_de_accesibilidad']
                 self.agregar_estacion(Estacion(id, datos_estacion['nombre'], datos_estacion['latitud'],
-                                               datos_estacion['longitud'], linea,
-                                               datos_estacion['nivel_de_accesibilidad']))
+                                               datos_estacion['longitud'], linea, acc))
                 id += 1
 
         # Conexiones: tramos de tren dentro de la misma línea y transbordos dentro de la misma estación
