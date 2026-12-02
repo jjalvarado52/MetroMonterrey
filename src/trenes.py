@@ -1,6 +1,6 @@
 """Simulación de por dónde van los trenes.
 
-No hay horarios reales, así que nos los inventamos a partir de las frecuencias del JSON:
+Generamos los horarios a partir de las frecuencias del JSON:
 desde las 05:00 sale un tren de cada cabecera, y el siguiente sale cuando toca según la
 frecuencia de ese momento (en hora punta salen más seguidos). Cada tren recorre la línea
 con los mismos tiempos entre estaciones que usa el A*, así que lo que se ve en el mapa y

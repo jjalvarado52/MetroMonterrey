@@ -86,8 +86,7 @@ def espera_tramo(tramo: Tramo) -> float: # Devuelve la espera en segundos
 
 def html_itinerario(res: Ruta, tramos: list[Tramo], colores: dict[int, str]) -> str:
     """Monta el HTML del panel: un resumen arriba y debajo el viaje paso a paso
-    (origen, qué tren coger, transbordos andando y llegada).
-    espera_inicial: segundos hasta que pasa el primer tren (ver espera_primer_tren)."""
+    (origen, qué tren coger, transbordos andando y llegada)."""
     # Los tiempos del A* (res.tiempos) empiezan con la espera media. La cambiamos por la espera real,
     # así que todas las horas de después se mueven lo mismo: 'desfase' segundos (puede ser negativo)
     hora = lambda segundos: minutos_a_hora(res.hora_salida_min + segundos/ 60)
@@ -130,7 +129,7 @@ def html_itinerario(res: Ruta, tramos: list[Tramo], colores: dict[int, str]) -> 
 
         # estación donde se coge el tren (el origen, o la del transbordo ya en el andén de la nueva línea)
         if i == 0:
-            # el origen va con la hora de salida tal cual (no se mueve con el desfase: es cuando llegas tú al andén)
+            # el origen va con la hora de salida tal cual
             partes.append(fila("grande", minutos_a_hora(res.hora_salida_min), media("abajo", color) + f'<span class="punto" style="border-color:{color}"></span>',
                                f'<div class="nombre">{escape(primera.nombre)}</div><div class="sub">Origen</div>'))
         else:

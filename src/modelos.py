@@ -6,12 +6,12 @@ import json
 import math
 from datetime import time
 from collections import defaultdict
-# TODO: revisar esta solución para q no de import circular
+# Para evitar imports circulares
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from trenes import Recorrido
 
-# --- Parámetros del modelo de tiempos (supuestos, hay que justificarlos/referenciarlos en la memoria) ---
+# --- Parámetros del modelo de tiempos ---
 VELOCIDAD_MEDIA_KMH = 35.0      # velocidad media del tren entre dos estaciones (acelera, va y frena)
 VELOCIDAD_MAXIMA_KMH = 80.0     # velocidad máxima del tren, se usa en la heurística (h nunca sobreestima)
 TIEMPO_PARADA_SEG = 20.0        # tiempo que el tren está parado en cada estación
@@ -103,13 +103,6 @@ class Linea:
         raise ValueError(f"La linea {self.id_linea} no tiene servicio a las {hora.strftime('%H:%M')}")
         # Ponemos un error para las horas que no hay ninguno, asi se sabe porque no devuelve nada
     
-    # TODO: probablemente borrar esto
-    # El tiempo medio de espera lo calculamos como la mitad, esto es porque tu cuando llegas al anden
-    # Pueden quedar 0 segundos o a veces 600, por lo tanto cogemos la media. 
-    def espera_medio_segundos(self, hora: time) -> float:
-        return self.intervalo_segundos(hora) / 2
-    
-
 
 class Estacion:
     def __init__(self, id_nodo: int, nombre: str, latitud: float, longitud: float, id_linea: int, nivel_accesibilidad: int):
