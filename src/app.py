@@ -18,9 +18,6 @@ app.add_static_files("/marca", CARPETA_MARCA)
 redmetro = modelos.RedMetro(Path(__file__).parent / "datos.json")
 simulacion = SimulacionTrenes(redmetro)
 
-#TODO: 
-    #los trenes que se muestran sobre el mapa, en qué momento están?
-
 COLORES = {l.id_linea : l.color for l in redmetro.lineas.values()}
 
 # Colores de la marca RutaMTY (ver guía de marca)
@@ -226,7 +223,8 @@ async def pagina_principal():
             ui.separator()
             ui.label("Opciones").classes("font-bold")
             ascensor = ui.checkbox("Solo estaciones con ascensor")
-            escaleras_mecanicas = ui.checkbox("Solo estaciones con escaleras mecánicas").bind_visibility_from(ascensor, "value", lambda v: not v)
+            escaleras_mecanicas = ui.checkbox("Solo estaciones con escaleras mecánicas")
+            escaleras_mecanicas.bind_visibility_from(ascensor, "value", lambda v: not v)
             #escaleras_mecanicas.bind_value_from(target_object=ascensor, target_name="value") de momento la quito
             hora = ui.input("Hora de salida (HH:MM)", value="08:00")
             # qué se ve en el mapa: solo metro, solo bus o todo; y dentro, si se ven los vehículos moviéndose
