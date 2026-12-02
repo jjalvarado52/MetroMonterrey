@@ -100,25 +100,23 @@ class SimulacionTrenes:
         resultado = []
         for rec in self.recorridos:
             for i, e in enumerate(rec.estaciones[:-1]):  # en la última estación del sentido el tren ya no sale hacia allí
-                if e.nombre != nombre:
-                    continue
-                # el tren que sale de cabecera a la hora 's' pasa por aquí a la hora s + llegadas[i]
-                salidas = self.salidas[rec.id_linea]
-                k = bisect_left(salidas, segundos_del_dia - rec.llegadas[i])
-                espera = salidas[k] + rec.llegadas[i] - segundos_del_dia if k < len(salidas) else None
-                resultado.append((rec.id_linea, rec.hacia, espera))
+                if e.nombre == nombre:
+                    resultado.append((rec.id_linea, rec.hacia, self.espera_en(rec, i, segundos_del_dia)))
         return resultado
 
     # Método principalmente para su uso en el algoritmo (tiempo de espera hasta el próximo tren en una dirección concreta)
     def tiempo_espera(self, conexion : Conexion, segundos_del_dia: float) -> float:
         if conexion.recorrido is None: raise ValueError(F"se ha pedido tiempo de espera de la conexion {conexion}, que no tiene Recorrido asociado")
-        salidas = self.salidas[conexion.recorrido.id_linea]
-        k = bisect_left(salidas, segundos_del_dia - conexion.recorrido.llegadas[conexion.indice_parada])
+        espera = self.espera_en(conexion.recorrido, conexion.indice_parada, segundos_del_dia)
+        return -1.0 if espera is None else espera
+
+    def espera_en(self, rec : Recorrido, indice_parada : int, segundos_del_dia: float) -> float|None:
+        salidas = self.salidas[rec.id_linea]
+        k = bisect_left(salidas, segundos_del_dia - rec.llegadas[indice_parada])
         # No quedan más salidas, ya ha pasado el último tren
         if k >= len(salidas):
-            return -1
-        return salidas[k] + conexion.recorrido.llegadas[conexion.indice_parada] - segundos_del_dia
-
+            return None
+        return salidas[k] + rec.llegadas[indice_parada] - segundos_del_dia
 
     def trenes_en_marcha(self, segundos_del_dia: float) -> list[TrenEnMarcha]:
         """Todos los trenes que están circulando ahora mismo, con su posición."""
