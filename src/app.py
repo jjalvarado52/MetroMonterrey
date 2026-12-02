@@ -318,8 +318,6 @@ async def pagina_principal():
 
         #pintamos la ruta sobre el mapa
         puntos = [(e.latitud, e.longitud) for e in res.estaciones]
-        for e in res.estaciones:
-            marcadores[e.nombre].
         redondo = {"lineCap": "round", "lineJoin": "round"}
         estado["capas_ruta"] = [
             mapa.generic_layer(name="polyline", args=[puntos, {"color": "white", "weight": 16, "opacity": 0.9, **redondo}]),
