@@ -223,7 +223,6 @@ async def pagina_principal():
             ascensor = ui.checkbox("Solo estaciones con ascensor")
             escaleras_mecanicas = ui.checkbox("Solo estaciones con escaleras mecánicas")
             escaleras_mecanicas.bind_visibility_from(ascensor, "value", lambda v: not v)
-            #escaleras_mecanicas.bind_value_from(target_object=ascensor, target_name="value") de momento la quito
             hora = ui.input("Hora de salida (HH:MM)", value="08:00")
             # qué se ve en el mapa: solo metro, solo bus o todo; y dentro, si se ven los vehículos moviéndose
             ui.label("Mostrar en el mapa").classes("font-bold mt-2")
@@ -251,8 +250,7 @@ async def pagina_principal():
 
     def estacion_pulsada(e):
         nombre = e.args
-        if nombre in marcadores:
-            marcadores[nombre].run_method("setPopupContent", html_popup(nombre, ahora()))
+        marcadores[nombre].run_method("setPopupContent", html_popup(nombre, ahora()))
 
     #respondemos a los eventos custom que lanzamos al pulsar en las estaciones y botones 
     ui.on("estacion_click", estacion_pulsada)
