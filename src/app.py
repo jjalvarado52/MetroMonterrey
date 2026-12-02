@@ -212,7 +212,7 @@ async def pagina_principal():
         ui.label("Tu ruta en el metro de Monterrey").classes("subtitulo-marca text-sm").style("color: #B7C6DA")
 
     nombres = redmetro.nombres_estaciones()
-    estado = {"capas_ruta": []} #por qué es un diccionario y no una lista directamente???
+    estado = []
 
     with ui.row().classes("contenido w-full no-wrap items-start"):
         # columna izquierda: formulario de búsqueda
@@ -268,9 +268,9 @@ async def pagina_principal():
         buscador = algoritmo.Buscador_A_estrella(redmetro, simulacion)
         #calcula y muestra la ruta 
         resultado.clear()  # limpia el resultado anterior
-        for capa in estado["capas_ruta"]:
+        for capa in estado:
             mapa.remove_layer(capa)  # borra la ruta dibujada anteriormente
-        estado["capas_ruta"] = []
+        estado.clear()
 
         #lanzamos errores si es necesario
         if not origen.value or not destino.value:
@@ -314,10 +314,8 @@ async def pagina_principal():
         #pintamos la ruta sobre el mapa
         puntos = [(e.latitud, e.longitud) for e in res.estaciones]
         redondo = {"lineCap": "round", "lineJoin": "round"}
-        estado["capas_ruta"] = [
-            mapa.generic_layer(name="polyline", args=[puntos, {"color": "white", "weight": 16, "opacity": 0.9, **redondo}]),
-            mapa.generic_layer(name="polyline", args=[puntos, {"color": AZUL_RUTA, "weight": 10, "opacity": 1, **redondo}]),
-        ]
+        estado.append(mapa.generic_layer(name="polyline", args=[puntos, {"color": "white", "weight": 16, "opacity": 0.9, **redondo}]))
+        estado.append(mapa.generic_layer(name="polyline", args=[puntos, {"color": AZUL_RUTA, "weight": 10, "opacity": 1, **redondo}]))
         # encuadramos el mapa en la ruta, con un poco de margen
         lats, lons = [p[0] for p in puntos], [p[1] for p in puntos]
         mapa.run_map_method("fitBounds", [[min(lats), min(lons)], [max(lats), max(lons)]], {"padding": [60, 60]})
