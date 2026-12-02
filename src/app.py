@@ -225,7 +225,6 @@ async def pagina_principal():
             ascensor = ui.checkbox("Solo estaciones con ascensor")
             escaleras_mecanicas = ui.checkbox("Solo estaciones con escaleras mecánicas")
             escaleras_mecanicas.bind_visibility_from(ascensor, "value", lambda v: not v)
-            #escaleras_mecanicas.bind_value_from(target_object=ascensor, target_name="value") de momento la quito
             hora = ui.input("Hora de salida (HH:MM)", value="08:00")
             # qué se ve en el mapa: solo metro, solo bus o todo; y dentro, si se ven los vehículos moviéndose
             ui.label("Mostrar en el mapa").classes("font-bold mt-2")
@@ -253,8 +252,7 @@ async def pagina_principal():
 
     def estacion_pulsada(e):
         nombre = e.args
-        if nombre in marcadores:
-            marcadores[nombre].run_method("setPopupContent", html_popup(nombre, ahora()))
+        marcadores[nombre].run_method("setPopupContent", html_popup(nombre, ahora()))
 
     def elegir_desde_mapa(campo, nombre: str):
         # pone la estación en el desplegable (origen o destino) y cierra su ventanita para despejar el mapa
@@ -267,7 +265,6 @@ async def pagina_principal():
     ui.on("elegir_destino", lambda e: elegir_desde_mapa(destino, e.args))
 
     def calcular():
-        #lo movería arriba para no crear varios buscadores para una misma página?? acaso tiene sentido?? acaso tiene sentido sacarlo del entorno asíncrono??
         buscador = algoritmo.Buscador_A_estrella(redmetro, simulacion)
         #calcula y muestra la ruta 
         resultado.clear()  # limpia el resultado anterior
