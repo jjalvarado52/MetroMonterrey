@@ -222,6 +222,7 @@ async def pagina_principal():
             ui.label("Opciones").classes("font-bold")
             ascensor = ui.checkbox("Solo estaciones con ascensor")
             escaleras_mecanicas = ui.checkbox("Solo estaciones con escaleras mecánicas")
+            ascensor.bind_visibility_from(escaleras_mecanicas, "value", lambda v: not v)
             #escaleras_mecanicas.bind_value_from(target_object=ascensor, target_name="value") de momento la quito
             hora = ui.input("Hora de salida (HH:MM)", value="08:00")
             # qué se ve en el mapa: solo metro, solo bus o todo; y dentro, si se ven los vehículos moviéndose
