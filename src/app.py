@@ -110,7 +110,7 @@ def html_icono_estacion(nombre: str) -> str:
         sectores = ", ".join(f"{c} {i * paso:.1f}% {(i + 1) * paso:.1f}%" for i, c in enumerate(colores))
         estilo = (f"border-color: transparent; background: linear-gradient(white, white) padding-box, "
                   f"conic-gradient({sectores}) border-box;")
-    html = f'<div class="{clase}" style="{estilo}"><i class="material-icons">{icono}</i></div>'
+    html = f'<div class="{clase}" id="estacion_{nombre}" style="{estilo}"><i class="material-icons">{icono}</i></div>'
     # className con nuestra clase (así además se quita el cuadrado blanco que Leaflet pone por defecto);
     # los anchor centran el icono en la estación
     return (f"L.divIcon({{className: '{tipo}', html: {json.dumps(html)}, iconSize: [{tam}, {tam}], "
@@ -226,7 +226,7 @@ async def pagina_principal():
             ui.separator()
             ui.label("Opciones").classes("font-bold")
             ascensor = ui.checkbox("Solo estaciones con ascensor")
-            escaleras_mecanicas = ui.checkbox("Solo estaciones con escaleras mecánicas")
+            escaleras_mecanicas = ui.checkbox("Solo estaciones con escaleras mecánicas").bind_visibility_from(ascensor, "value", lambda v: not v)
             #escaleras_mecanicas.bind_value_from(target_object=ascensor, target_name="value") de momento la quito
             hora = ui.input("Hora de salida (HH:MM)", value="08:00")
             # qué se ve en el mapa: solo metro, solo bus o todo; y dentro, si se ven los vehículos moviéndose
@@ -318,6 +318,8 @@ async def pagina_principal():
 
         #pintamos la ruta sobre el mapa
         puntos = [(e.latitud, e.longitud) for e in res.estaciones]
+        for e in res.estaciones:
+            marcadores[e.nombre].
         redondo = {"lineCap": "round", "lineJoin": "round"}
         estado["capas_ruta"] = [
             mapa.generic_layer(name="polyline", args=[puntos, {"color": "white", "weight": 16, "opacity": 0.9, **redondo}]),
