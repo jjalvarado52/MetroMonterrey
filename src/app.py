@@ -18,9 +18,6 @@ app.add_static_files("/marca", CARPETA_MARCA)
 redmetro = modelos.RedMetro(Path(__file__).parent / "datos.json")
 simulacion = SimulacionTrenes(redmetro)
 
-#TODO: 
-    #los trenes que se muestran sobre el mapa, en qué momento están?
-
 COLORES = {l.id_linea : l.color for l in redmetro.lineas.values()}
 
 # Colores de la marca RutaMTY (ver guía de marca)
@@ -72,6 +69,13 @@ CSS_ICONOS = """
     width: 100%; height: 100%; box-sizing: border-box; border-radius: 6px; border: 2px solid white;
     display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,.6);
 }
+.boton_del_popup_elegir_estacion{
+    width:100%; margin-top:6px; padding:7px 10px; border:1px solid #d1d5db; 
+            border-radius:6px; background:white; color:#374151; cursor:pointer; font-weight:600; 
+}
+.boton_del_popup_elegir_estacion:active { 
+     background-color: gray;
+}
 .icono-tren i { font-size: 14px; color: white; }
 """
 
@@ -85,12 +89,11 @@ def segundos_del_dia(momento: datetime) -> int:
     return momento.hour * 3600 + momento.minute * 60 + momento.second
 
 
-#TODO: distinguir entre iconos de tren y de bus. Crear icono de bus
 def html_icono_estacion(nombre: str) -> str:
     lineas = redmetro.lineas_de(nombre)
     colores = [redmetro.lineas[l].color for l in lineas]
     solo_bus = all(redmetro.lineas[l].es_bus for l in lineas)
-    solo_metro = not any(redmetro.lineas[l].es_bus for l in lineas)
+    solo_metro = all(not redmetro.lineas[l].es_bus for l in lineas)
     icono = "directions_bus" if solo_bus else "subway"
     # clase para poder ocultarla desde "Mostrar en el mapa" (est-mixta = pasan metro y bus)
     tipo = "est-bus" if solo_bus else ("est-metro" if solo_metro else "est-mixta")
@@ -104,7 +107,7 @@ def html_icono_estacion(nombre: str) -> str:
         sectores = ", ".join(f"{c} {i * paso:.1f}% {(i + 1) * paso:.1f}%" for i, c in enumerate(colores))
         estilo = (f"border-color: transparent; background: linear-gradient(white, white) padding-box, "
                   f"conic-gradient({sectores}) border-box;")
-    html = f'<div class="{clase}" style="{estilo}"><i class="material-icons">{icono}</i></div>'
+    html = f'<div class="{clase}" id="estacion_{nombre}" style="{estilo}"><i class="material-icons">{icono}</i></div>'
     # className con nuestra clase (así además se quita el cuadrado blanco que Leaflet pone por defecto);
     # los anchor centran el icono en la estación
     return (f"L.divIcon({{className: '{tipo}', html: {json.dumps(html)}, iconSize: [{tam}, {tam}], "
@@ -152,7 +155,6 @@ def html_popup(nombre: str, momento: datetime) -> str:
     return (f'<div style="font-size:14px"><b>{escape(nombre)}</b>'
             f'<div style="color:#555;font-size:12px;margin:2px 0 6px">{acc}</div>{filas}'
             f'<div style="color:gray;font-size:11px;margin-top:6px">Aprox. · son las {momento:%H:%M}</div>{botones}</div>')
-
 
 def html_icono_tren(id_linea: int) -> str:
     icono = "directions_bus" if redmetro.lineas[id_linea].es_bus else "train"
@@ -210,7 +212,7 @@ async def pagina_principal():
         ui.label("Tu ruta en el metro de Monterrey").classes("subtitulo-marca text-sm").style("color: #B7C6DA")
 
     nombres = redmetro.nombres_estaciones()
-    estado = {"capas_ruta": []} #por qué es un diccionario y no una lista directamente???
+    estado = []
 
     with ui.row().classes("contenido w-full no-wrap items-start"):
         # columna izquierda: formulario de búsqueda
@@ -222,7 +224,7 @@ async def pagina_principal():
             ui.label("Opciones").classes("font-bold")
             ascensor = ui.checkbox("Solo estaciones con ascensor")
             escaleras_mecanicas = ui.checkbox("Solo estaciones con escaleras mecánicas")
-            #escaleras_mecanicas.bind_value_from(target_object=ascensor, target_name="value") de momento la quito
+            escaleras_mecanicas.bind_visibility_from(ascensor, "value", lambda v: not v)
             hora = ui.input("Hora de salida (HH:MM)", value="08:00")
             # qué se ve en el mapa: solo metro, solo bus o todo; y dentro, si se ven los vehículos moviéndose
             ui.label("Mostrar en el mapa").classes("font-bold mt-2")
@@ -250,27 +252,25 @@ async def pagina_principal():
 
     def estacion_pulsada(e):
         nombre = e.args
-        if nombre in marcadores:
-            marcadores[nombre].run_method("setPopupContent", html_popup(nombre, ahora()))
+        marcadores[nombre].run_method("setPopupContent", html_popup(nombre, ahora()))
 
-    #respondemos a los eventos custom que lanzamos al pulsar en las estaciones y botones 
-    ui.on("estacion_click", estacion_pulsada)
     def elegir_desde_mapa(campo, nombre: str):
         # pone la estación en el desplegable (origen o destino) y cierra su ventanita para despejar el mapa
         campo.set_value(nombre)
         marcadores[nombre].run_method("closePopup")
 
+    #respondemos a los eventos custom que lanzamos al pulsar en las estaciones y botones 
+    ui.on("estacion_click", estacion_pulsada)
     ui.on("elegir_origen", lambda e: elegir_desde_mapa(origen, e.args))
     ui.on("elegir_destino", lambda e: elegir_desde_mapa(destino, e.args))
 
     def calcular():
-        #lo movería arriba para no crear varios buscadores para una misma página?? acaso tiene sentido?? acaso tiene sentido sacarlo del entorno asíncrono??
         buscador = algoritmo.Buscador_A_estrella(redmetro, simulacion)
         #calcula y muestra la ruta 
         resultado.clear()  # limpia el resultado anterior
-        for capa in estado["capas_ruta"]:
+        for capa in estado:
             mapa.remove_layer(capa)  # borra la ruta dibujada anteriormente
-        estado["capas_ruta"] = []
+        estado.clear()
 
         #lanzamos errores si es necesario
         if not origen.value or not destino.value:
@@ -314,10 +314,8 @@ async def pagina_principal():
         #pintamos la ruta sobre el mapa
         puntos = [(e.latitud, e.longitud) for e in res.estaciones]
         redondo = {"lineCap": "round", "lineJoin": "round"}
-        estado["capas_ruta"] = [
-            mapa.generic_layer(name="polyline", args=[puntos, {"color": "white", "weight": 16, "opacity": 0.9, **redondo}]),
-            mapa.generic_layer(name="polyline", args=[puntos, {"color": AZUL_RUTA, "weight": 10, "opacity": 1, **redondo}]),
-        ]
+        estado.append(mapa.generic_layer(name="polyline", args=[puntos, {"color": "white", "weight": 16, "opacity": 0.9, **redondo}]))
+        estado.append(mapa.generic_layer(name="polyline", args=[puntos, {"color": AZUL_RUTA, "weight": 10, "opacity": 1, **redondo}]))
         # encuadramos el mapa en la ruta, con un poco de margen
         lats, lons = [p[0] for p in puntos], [p[1] for p in puntos]
         mapa.run_map_method("fitBounds", [[min(lats), min(lons)], [max(lats), max(lons)]], {"padding": [60, 60]})
