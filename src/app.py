@@ -332,7 +332,7 @@ async def pagina_principal():
     def actualizar_trenes():
         """Se llama cada segundo: crea los trenes que acaban de salir, mueve los que van circulando
         y quita los que han llegado al final de la línea."""
-        def se_ve(tren) -> bool:
+        def se_ve(tren) -> bool | None:
             if redmetro.lineas[tren.id_linea].es_bus:
                 return capas.value in ("bus", "todo") and ver_buses.value
             return capas.value in ("metro", "todo") and ver_trenes.value
